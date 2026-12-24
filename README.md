@@ -1,2 +1,21 @@
-# net-study
-Guía y repaso no oficial para certificación de redes (JN0-106)
+# Net Study JN0-106
+
+Guía y herramienta de repaso **no oficial** para el examen JN0-106. En español, con términos y preguntas en inglés.
+
+No está afiliada ni respaldada por HPE o Juniper Networks. Todo el contenido es propio; no incluye preguntas reales del examen.
+
+## Qué trae
+- Guía de los bloques 2 (Junos OS Fundamentals) y 3 (User Interfaces), con enlaces a la documentación oficial.
+- Tarjetas de repaso, preguntas con explicación y simulacro con reloj.
+- Plan de estudio de 2, 4 u 8 semanas y seguimiento de temas débiles.
+- Terminal CLI simulada con 8 ejercicios guiados.
+- Sin cuentas: el avance se guarda en el navegador. Funciona sin conexión después de la primera visita.
+
+## Usarla
+Es un sitio estático, sin compilación. Publícalo con GitHub Pages (Settings → Pages → Deploy from a branch → `main` / root) o abre `index.html` en un navegador.
+
+## Desarrollo
+```
+node --test tests/*.test.js
+```
+El contenido está en `js/content/`. Al agregar un bloque nuevo, inclúyelo en `index.html`, `sw.js` y los tests.
