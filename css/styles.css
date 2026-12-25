@@ -77,6 +77,7 @@ code { font: .9em var(--mono); background: var(--bg); border-radius: 4px; paddin
 
 .options { display: grid; gap: 8px; margin: 12px 0; }
 .options button { text-align: left; }
+#view p, .options button { overflow-wrap: anywhere; }
 .options button.right { border-color: var(--ok); box-shadow: inset 4px 0 0 var(--ok); }
 .options button.wrong { border-color: var(--bad); box-shadow: inset 4px 0 0 var(--bad); }
 .options button:disabled { opacity: 1; }
@@ -86,6 +87,10 @@ code { font: .9em var(--mono); background: var(--bg); border-radius: 4px; paddin
 
 .task { display: grid; grid-template-columns: auto 1fr auto; gap: 10px; align-items: baseline; }
 code:empty { display: none; }
+.plain { list-style: none; padding: 0; display: grid; gap: 8px; }
+.module ul { margin: 4px 0 0; padding-left: 30px; }
+.module p { margin: 2px 0 0 30px; }
+.exhibit { background: var(--term-bg); color: var(--term-ink); border-radius: 6px; padding: 10px 12px; overflow-x: auto; font: 13px/1.45 var(--mono); }
 .steps { list-style: none; padding: 0; margin: 8px 0 0; }
 .steps li { padding: 4px 0 4px 26px; position: relative; color: var(--muted); }
 .steps li::before { content: "○"; position: absolute; left: 4px; }

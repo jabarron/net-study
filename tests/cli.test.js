@@ -133,3 +133,14 @@ test('every guided exercise can be completed with its hints', () => {
     });
   }
 });
+
+test('invalid addresses are rejected, valid ones accepted', () => {
+  const s = createCli();
+  run(s, 'configure');
+  const base = 'set interfaces ge-0/0/1 unit 0 family ';
+  for (const bad of ['inet address banana', 'inet address 999.999.999.999/99', 'inet address 10.0.0.1/33', 'inet6 address banana', 'inet6 address 2001:db8::1::2/64', 'inet6 address 2001:db8:1/64']) assert.ok(run(s, base + bad).error, bad);
+  assert.ok(run(s, 'set routing-options static route 10.0.0.0/8 next-hop 999.1.1.1').error);
+  assert.ok(run(s, 'set system name-server banana').error);
+  for (const good of ['inet address 10.0.0.1/30', 'inet6 address 2001:db8::1/64', 'inet6 address fe80::1/64']) assert.ok(!run(s, base + good).error, good);
+  assert.ok(!run(s, 'set system name-server 192.0.2.53').error);
+});

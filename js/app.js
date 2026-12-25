@@ -14,7 +14,7 @@
   };
 
   /* ---------- storage ---------- */
-  const blank = () => ({ read: {}, cards: {}, q: {}, ex: {}, drills: {}, exams: [], plan: { weeks: 4, start: today(), exam: '', manual: {} } });
+  const blank = () => ({ read: {}, cards: {}, q: {}, ex: {}, drills: {}, exams: [], plan: { weeks: 4, start: today(), exam: '', done: 0, manual: {} } });
   function normalize(d) {
     const b = blank();
     const o = Object.assign(b, d && typeof d === 'object' ? d : {});
@@ -59,42 +59,44 @@
     return { read, lessons: c.lessons.length, known, seenCards, cards: cs.length, answered, total: c.questions.length, acc, done, started };
   }
 
-  /* ---------- plan ---------- */
-  const PLANS = {
-    2: [[1, 2, 3, 4], [5, 6, 7, 'review']],
-    4: [[1, 2], [3, 4], [5, 6], [7, 'review']],
-    8: [[1], [2], [3], [4], [5], [6], [7], ['review']]
-  };
-  function planTasks(item) {
-    if (item === 'review') return [
-      { id: 'rev-cards', t: 'Repasar tarjetas pendientes', href: 'tarjetas' },
-      { id: 'rev-exam', t: 'Hacer un simulacro y sacar 80 % o más', href: 'simulacro', auto: () => data.exams.some((e) => e.score / e.total >= 0.8) },
-      { id: 'rev-weak', t: 'Reforzar los temas débiles', href: 'progreso' }
-    ];
-    const b = block(item), s = stats(item), name = `Bloque ${item}: `;
-    if (!s) return [{ id: 'b' + item, t: name + `estudiar ${b.es} en tu curso (contenido de la app pendiente)` }];
-    const list = [
-      { id: 'g' + item, t: name + 'leer la guía', href: 'guia-' + item, auto: () => s.read === s.lessons },
-      { id: 'c' + item, t: name + 'repasar todas las tarjetas', href: 'tarjetas', auto: () => s.seenCards === s.cards },
-      { id: 'q' + item, t: name + '15 preguntas o más con 80 % de aciertos', href: 'preguntas', auto: () => s.answered >= 15 && s.acc >= 80 }
-    ];
-    if (item === 1) list.push({ id: 'd1', t: name + '10 ejercicios de subredes y 10 de IPv6 con 80 % de aciertos', href: 'ejercicios', auto: () => drillOk('ipv4') && drillOk('ipv6') });
-    if (item === 3) list.push({ id: 't3', t: name + 'completar los ejercicios de terminal', href: 'terminal', auto: () => S.exercises.every((e) => data.ex[e.id]) });
-    return list;
-  }
+  /* ---------- plan: follows the module order of the course ---------- */
+  const allLessons = () => available.flatMap((b) => S.content[b].lessons);
+  const lesson = (id) => allLessons().find((l) => l.id === id);
+  const hours = (min) => (min < 60 ? min + ' min' : (min / 60).toFixed(1).replace('.0', '') + ' h');
   const isDone = (t) => (t.auto && t.auto()) || Boolean(data.plan.manual[t.id]);
   function weeks() {
     const p = data.plan;
-    return PLANS[p.weeks].map((items, i) => {
+    return S.splitWeeks(p.done, p.weeks).map((mods, i) => {
       const from = addDays(p.start, i * 7), to = addDays(from, 6);
-      return { n: i + 1, from, to, current: today() >= from && today() <= to, tasks: items.flatMap(planTasks) };
+      const tasks = [];
+      const hasLessons = mods.some((m) => m.l.some(lesson));
+      if (i === 0 && p.done > 0) tasks.push({ id: 'w-base', t: `Practicar en la app lo que ya viste (módulos 1 a ${p.done})`, href: 'preguntas' });
+      if (i === 0 && lesson(S.courseExtra.l[0])) tasks.push({ id: 'w-cos', t: S.courseExtra.label + ': lee la lección en la app', href: 'guia-' + S.courseExtra.l[0], auto: () => Boolean(data.read[S.courseExtra.l[0]]) });
+      if (hasLessons) tasks.push({ id: 'w-cards-' + i, t: 'Repasar las tarjetas pendientes', href: 'tarjetas' });
+      if (i > 0) tasks.push({ id: 'w-review-' + i, t: 'Una ronda de preguntas de semanas anteriores', href: 'preguntas' });
+      if (i === p.weeks - 1) tasks.push({ id: 'rev-exam', t: 'Hacer un simulacro y sacar 80 % o más', href: 'simulacro', auto: () => data.exams.some((e) => e.score / e.total >= 0.8) });
+      return { n: i + 1, from, to, current: today() >= from && today() <= to, mods, min: mods.reduce((s, m) => s + m.min, 0), tasks };
     });
   }
+  const moduleHtml = (m) => {
+    const links = m.l.map(lesson).filter(Boolean).map((l) => `<li><a href="#guia-${l.id}">${esc(l.title)}</a>${data.read[l.id] ? ' <span class="tag ok">Leída</span>' : ''}</li>`);
+    (m.ex || []).forEach((id) => { const e = S.exercises.find((x) => x.id === id); if (e) links.push(`<li><a href="#terminal-${id}">Terminal: ${esc(e.title.replace(/^\d+\. /, ''))}</a>${data.ex[id] ? ' <span class="tag ok">Hecho</span>' : ''}</li>`); });
+    if (m.drill) links.push(`<li><a href="#ejercicios-${m.drill}">Ejercicios de ${esc(S.drills.kinds[m.drill])}</a></li>`);
+    const missing = m.l.length && !m.l.every(lesson);
+    return `<li class="module"><div class="task"><input type="checkbox" id="task-m${m.n}" data-task="m${m.n}" ${data.plan.manual['m' + m.n] ? 'checked' : ''}>
+      <label for="task-m${m.n}"><b>Módulo ${m.n}</b> · ${esc(m.label)}</label><span class="small muted">${hours(m.min)}</span></div>
+      ${links.length ? `<ul class="small">${links.join('')}</ul>` : ''}${missing ? '<p class="small muted">Lecciones de la app en preparación.</p>' : ''}${m.note ? `<p class="small muted">${esc(m.note)}</p>` : ''}</li>`;
+  };
   const taskHtml = (t) => `<li class="task"><input type="checkbox" id="task-${t.id}" data-task="${t.id}" ${isDone(t) ? 'checked' : ''} ${t.auto && t.auto() ? 'disabled' : ''}>
     <label for="task-${t.id}">${esc(t.t)}</label>${t.href ? `<a class="small" href="#${t.href}">Abrir</a>` : ''}</li>`;
-  function bindTasks(after) {
-    on('[data-task]', (el) => { if (el.checked) data.plan.manual[el.dataset.task] = true; else delete data.plan.manual[el.dataset.task]; save(); if (after) after(); }, 'change');
+  const weekHtml = (w) => `<p class="small muted">Curso de HPE: ${hours(w.min)}, cerca de ${hours(Math.ceil(w.min / 25) * 5)} al día en 5 días.</p>
+    <ol class="plain">${w.mods.map(moduleHtml).join('')}</ol>
+    ${w.tasks.length ? `<h3>Además, en la app</h3><ul class="plain">${w.tasks.map(taskHtml).join('')}</ul>` : ''}`;
+  function bindTasks() {
+    on('[data-task]', (el) => { if (el.checked) data.plan.manual[el.dataset.task] = true; else delete data.plan.manual[el.dataset.task]; save(); }, 'change');
   }
+  const doneSelect = () => `<label for="done">Ya completé en HPE hasta el módulo</label><select id="done">${[{ n: 0, label: 'Ninguno' }].concat(S.course.slice(0, -1)).map((m) => `<option value="${m.n}" ${data.plan.done === m.n ? 'selected' : ''}>${m.n ? m.n + ' · ' + esc(m.label) : m.label}</option>`).join('')}</select>`;
+  const bindDone = (fn) => on('#done', (el) => { data.plan.done = Number(el.value); save(); fn(); }, 'change');
 
   /* ---------- views ---------- */
   const views = {};
@@ -116,8 +118,9 @@
       <p class="legend">Un puerto por bloque del examen. Verde: dominado. Ámbar: en progreso. Punteado: contenido aún no disponible.</p>
       <div class="panel">
         <div class="row between"><h2 style="margin:0">Semana ${w.n} de ${data.plan.weeks}</h2><span class="muted small">${nice(w.from)} a ${nice(w.to)}</span></div>
-        <ul style="list-style:none;padding:0;display:grid;gap:6px">${w.tasks.map(taskHtml).join('')}</ul>
-        <a href="#plan">Cambiar mi ritmo de estudio</a>
+        <div class="row">${doneSelect()}</div>
+        ${weekHtml(w)}
+        <a href="#plan">Ver todo el plan o cambiar el ritmo</a>
       </div>
       <div class="row">
         <a class="btn primary" href="#guia">Estudiar la guía</a>
@@ -126,6 +129,7 @@
       </div>
       ${storageOk ? '' : '<p class="small muted">Este navegador no permite guardar el avance; se perderá al cerrar.</p>'}`;
     bindTasks();
+    bindDone(() => views.inicio());
   };
 
   views.guia = (b, n) => {
@@ -150,24 +154,59 @@
       return;
     }
     const l = c.lessons[i], next = c.lessons[i + 1];
+    const check = shuffle(questions([bid]).filter((q) => q.l === l.id)).slice(0, 4);
     view.innerHTML = `<p><a href="#guia-${bid}">← ${esc(block(bid).name)}</a></p>
       <article class="panel lesson"><h1>${esc(l.title)}</h1>${l.html}
         <h3>Para verificar y profundizar</h3>
         <ul class="small">${l.refs.map((r) => `<li><a href="${S.sources[r].u}" target="_blank" rel="noopener">${esc(S.sources[r].t)}</a></li>`).join('')}</ul>
       </article>
+      ${check.length ? `<h2>Comprueba lo que leíste</h2>${check.map((q, k) => quizHtml(q, k)).join('')}<p id="score" aria-live="polite"></p>` : ''}
       <div class="row between"><button id="mark" aria-pressed="${Boolean(data.read[l.id])}">${data.read[l.id] ? 'Leída ✓' : 'Marcar como leída'}</button>
-      ${next ? `<a class="btn primary" href="#guia-${next.id}" id="next">Siguiente lección</a>` : '<a class="btn primary" href="#preguntas">Practicar preguntas</a>'}</div>`;
-    on('#mark', () => { if (data.read[l.id]) delete data.read[l.id]; else data.read[l.id] = true; save(); views.guia(b, n); });
-    on('#next', () => { data.read[l.id] = true; save(); });
+      ${next ? `<a class="btn primary" href="#guia-${next.id}">Siguiente lección</a>` : '<a class="btn primary" href="#preguntas">Practicar preguntas</a>'}</div>`;
+    const setMark = (value) => {
+      if (value) data.read[l.id] = true; else delete data.read[l.id];
+      save();
+      const btn = $('#mark'); btn.setAttribute('aria-pressed', value); btn.textContent = value ? 'Leída ✓' : 'Marcar como leída';
+    };
+    on('#mark', () => setMark(!data.read[l.id]));
+    let answered = 0, right = 0;
+    check.forEach((q, k) => bindQuiz(q, k, (ok) => {
+      answered++; if (ok) right++;
+      if (answered === check.length) {
+        $('#score').innerHTML = `<b>${right} de ${check.length} correctas.</b> ${right === check.length ? 'Lección marcada como leída.' : 'Repasa lo que fallaste antes de seguir.'}`;
+        if (right === check.length) setMark(true);
+      }
+    }));
   };
 
-  let pick = 0; /* 0 = every available block */
-  const chosen = () => (pick ? [pick] : available);
-  const chips = () => `<div class="row" role="group" aria-label="Bloques">${[0].concat(available).map((id) => `<button data-pick="${id}" aria-pressed="${pick === id}">${id ? 'Bloque ' + id : 'Todos'}</button>`).join('')}</div>`;
+  /* one question card, used by lessons and practice */
+  function quizHtml(q, k) {
+    const order = shuffle([0, 1, 2, 3]);
+    return `<div class="panel" data-quiz="${k}">${q.x ? `<pre class="exhibit">${esc(q.x)}</pre>` : ''}<p lang="en"><b>${esc(q.q)}</b></p>
+      <div class="options" lang="en">${order.map((n) => `<button data-k="${n}">${esc(q.o[n])}</button>`).join('')}</div><div class="fb" aria-live="polite"></div></div>`;
+  }
+  function bindQuiz(q, k, after) {
+    const root = view.querySelector(`[data-quiz="${k}"]`);
+    root.querySelectorAll('[data-k]').forEach((el) => el.addEventListener('click', () => {
+      const ok = Number(el.dataset.k) === q.a;
+      record(q, ok); save();
+      root.querySelectorAll('[data-k]').forEach((x) => { x.disabled = true; if (Number(x.dataset.k) === q.a) x.classList.add('right'); });
+      if (!ok) el.classList.add('wrong');
+      root.querySelector('.fb').innerHTML = `<p><b>${ok ? 'Correcto.' : 'No es esa.'}</b> ${esc(q.e)}</p>`;
+      after(ok, root.querySelector('.fb'));
+    }));
+  }
+
+  let pick = 0; /* 0 = every available block, -1 = only lessons marked as read */
+  const chosen = () => (pick > 0 ? [pick] : available);
+  const chips = () => `<div class="row" role="group" aria-label="Bloques">${[0, -1].concat(available).map((id) => `<button data-pick="${id}" aria-pressed="${pick === id}">${id > 0 ? 'Bloque ' + id : id ? 'Lo que ya leí' : 'Todos'}</button>`).join('')}</div>`;
+  /* cards carry a topic, not a lesson: a topic counts as read when a lesson that asks about it is read */
+  const readTopics = () => new Set(questions(available).filter((q) => data.read[q.l]).map((q) => q.t));
   const bindChips = (fn) => on('[data-pick]', (el) => { pick = Number(el.dataset.pick); fn(); });
 
   views.tarjetas = () => {
-    const all = cards(chosen());
+    const topics = readTopics();
+    const all = pick === -1 ? cards(available).filter((c) => topics.has(c.t)) : cards(chosen());
     const due = shuffle(all.filter((c) => !data.cards[c.id] || data.cards[c.id].due <= today()));
     let queue = due, total = due.length;
     function draw(flipped) {
@@ -198,29 +237,28 @@
 
   views.preguntas = () => {
     const rank = (q) => { const r = data.q[q.id]; return !r ? 1 : r.last ? 2 : 0; };
-    const set = shuffle(questions(chosen())).sort((a, b) => rank(a) - rank(b)).slice(0, 10);
+    const pool = questions(chosen()).filter((q) => pick !== -1 || data.read[q.l]);
+    const set = shuffle(pool).sort((a, b) => rank(a) - rank(b)).slice(0, 10);
     let i = 0, right = 0;
     function draw() {
       const q = set[i];
+      if (!set.length) {
+        view.innerHTML = `<h1>Preguntas de práctica</h1>${chips()}<div class="panel"><p>Aún no has marcado lecciones como leídas. Empieza por la <a href="#guia">guía</a>.</p></div>`;
+        bindChips(() => views.preguntas());
+        return;
+      }
       if (!q) {
         view.innerHTML = `<h1>Ronda terminada</h1><div class="panel"><p><b>${right} de ${set.length}</b> correctas.</p>
           <div class="row"><button class="primary" id="more">Otra ronda</button><a class="btn" href="#progreso">Ver mis temas débiles</a></div></div>`;
         on('#more', () => views.preguntas());
         return;
       }
-      const o = order();
       view.innerHTML = `<h1>Preguntas de práctica</h1>${chips()}
-        <p class="muted small">Pregunta ${i + 1} de ${set.length}. Primero salen las que fallaste y las nuevas.</p>${bar(i, set.length)}
-        <div class="panel"><p lang="en"><b>${esc(q.q)}</b></p>
-        <div class="options" lang="en">${o.map((k) => `<button data-k="${k}">${esc(q.o[k])}</button>`).join('')}</div><div id="fb" aria-live="polite"></div></div>`;
+        <p class="muted small">Pregunta ${i + 1} de ${set.length}. Primero salen las que fallaste y las nuevas.</p>${bar(i, set.length)}${quizHtml(q, 0)}`;
       bindChips(() => views.preguntas());
-      on('[data-k]', (el) => {
-        const ok = Number(el.dataset.k) === q.a;
+      bindQuiz(q, 0, (ok, fb) => {
         if (ok) right++;
-        record(q, ok); save();
-        view.querySelectorAll('[data-k]').forEach((x) => { x.disabled = true; if (Number(x.dataset.k) === q.a) x.classList.add('right'); });
-        if (!ok) el.classList.add('wrong');
-        $('#fb').innerHTML = `<p><b>${ok ? 'Correcto.' : 'No es esa.'}</b> ${esc(q.e)}</p><button class="primary" id="next">Siguiente</button>`;
+        fb.insertAdjacentHTML('beforeend', `<div class="row"><button class="primary" id="next">Siguiente</button><a class="small" href="#guia-${q.l}">Repasar la lección</a></div>`);
         on('#next', () => { i++; draw(); });
         $('#next').focus();
       });
@@ -251,7 +289,7 @@
     const answered = exam.ans.filter((a) => a !== undefined).length;
     view.innerHTML = `<div class="row between"><h1>Simulacro</h1><span class="timer" id="clock"></span></div>
       <p class="muted small">Pregunta ${exam.i + 1} de ${n}. Respondidas: ${answered}.</p>${bar(answered, n)}
-      <div class="panel"><p lang="en"><b>${esc(q.q)}</b></p>
+      <div class="panel">${q.x ? `<pre class="exhibit">${esc(q.x)}</pre>` : ''}<p lang="en"><b>${esc(q.q)}</b></p>
       <div class="options" lang="en">${q.order.map((k) => `<button data-k="${k}" aria-pressed="${exam.ans[exam.i] === k}">${esc(q.o[k])}</button>`).join('')}</div></div>
       <div class="row between"><button id="prev" ${exam.i ? '' : 'disabled'}>Anterior</button><button id="end">Terminar y calificar</button><button id="next" class="primary" ${exam.i < n - 1 ? '' : 'disabled'}>Siguiente</button></div>`;
     on('[data-k]', (el) => { exam.ans[exam.i] = Number(el.dataset.k); views.simulacro(); });
@@ -292,7 +330,7 @@
         return `<p>Bloque ${b}, ${esc(block(b).es)}: ${ok}/${ids.length}</p>${bar(ok, ids.length)}`;
       }).join('')}</div>
       <button class="primary" id="again">Nuevo simulacro</button>
-      ${wrong.length ? `<h2>Para revisar (${wrong.length})</h2>${wrong.map((x) => `<div class="panel"><p lang="en"><b>${esc(x.q.q)}</b></p>
+      ${wrong.length ? `<h2>Para revisar (${wrong.length})</h2>${wrong.map((x) => `<div class="panel">${x.q.x ? `<pre class="exhibit">${esc(x.q.x)}</pre>` : ''}<p lang="en"><b>${esc(x.q.q)}</b></p>
         <p class="small">Tu respuesta: <span lang="en">${x.a === undefined ? 'sin responder' : esc(x.q.o[x.a])}</span><br>Correcta: <b lang="en">${esc(x.q.o[x.q.a])}</b></p><p class="small muted">${esc(x.q.e)}</p></div>`).join('')}` : ''}`;
     on('#again', () => { exam = null; views.simulacro(); });
   }
@@ -306,7 +344,8 @@
       intro: 'Simulador. Escribe ? para ayuda.'
     };
   }
-  views.terminal = () => {
+  views.terminal = (exId) => {
+    if (exId && S.exercises.some((e) => e.id === exId) && (!term || !term.ex || term.ex.id !== exId)) newTerm(exId);
     if (!term) newTerm(S.exercises[0].id);
     const t = term;
     view.innerHTML = `<h1>Terminal de práctica</h1>
@@ -410,16 +449,17 @@
       input.focus({ preventScroll: true });
     });
     on('#tick', () => { const r = t.sim.tick(5); print(r.out, 'dim'); paint(); check({ kind: 'tick', canonical: '', rolledBack: r.rolledBack }); });
-    on('#ex', (el) => { newTerm(el.value); views.terminal(); }, 'change');
+    on('#ex', (el) => { newTerm(el.value); if (exId) location.hash = 'terminal'; else views.terminal(); }, 'change');
     on('#reset', () => { newTerm(t.ex && t.ex.id); views.terminal(); });
     box.addEventListener('click', () => { if (!String(window.getSelection())) input.focus({ preventScroll: true }); });
     guide(); paint();
   };
 
   let drill = { kind: 'ipv4', item: null, done: false };
-  views.ejercicios = () => {
+  views.ejercicios = (kind) => {
     const D = S.drills;
-    if (!drill.item || drill.done) drill = { kind: drill.kind, item: D.make(drill.kind), done: false };
+    if (D.kinds[kind] && drill.from !== kind) drill = { kind, item: null, done: false, from: kind };
+    if (!drill.item || drill.done) drill = { kind: drill.kind, item: D.make(drill.kind), done: false, from: drill.from };
     const it = drill.item, r = data.drills[drill.kind] || { n: 0, ok: 0 };
     view.innerHTML = `<h1>Ejercicios de cálculo</h1>
       <p class="muted">Se generan al momento, así que no se acaban. Hazlos sin calculadora.</p>
@@ -429,7 +469,7 @@
         ${it.options ? `<div class="options">${it.options.map((o, i) => `<button data-o="${i}">${esc(o)}</button>`).join('')}</div>`
         : `<form id="form" class="row"><input id="answer" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${esc(it.hint)}" aria-label="Tu respuesta" style="flex:1;min-width:0"><button class="primary" id="go">Comprobar</button></form>`}
         <div id="fb" aria-live="polite"></div></div>`;
-    on('[data-kind]', (el) => { drill = { kind: el.dataset.kind, item: null, done: false }; views.ejercicios(); });
+    on('[data-kind]', (el) => { drill = { kind: el.dataset.kind, item: null, done: false, from: kind }; views.ejercicios(kind); });
     function answer(value) {
       if (drill.done) return;
       drill.done = true;
@@ -440,7 +480,7 @@
       const go = $('#go');
       if (go) { go.disabled = true; $('#answer').readOnly = true; }
       $('#fb').innerHTML = `<p style="overflow-wrap:anywhere"><b>${ok ? 'Correcto.' : 'No es esa. Respuesta: ' + esc(it.answer)}</b><br>${esc(it.explain)}</p><button class="primary" id="next">Otro ejercicio</button>`;
-      on('#next', () => { drill = { kind: drill.kind, item: null, done: false }; views.ejercicios(); const a = $('#answer'); if (a) a.focus(); });
+      on('#next', () => { drill = { kind: drill.kind, item: null, done: false, from: drill.from }; views.ejercicios(kind); const a = $('#answer'); if (a) a.focus(); });
       $('#next').focus();
     }
     on('[data-o]', (el) => answer(it.options[el.dataset.o]));
@@ -451,20 +491,22 @@
     const p = data.plan;
     const end = addDays(p.start, p.weeks * 7 - 1);
     view.innerHTML = `<h1>Plan de estudio</h1>
-      <p class="muted">Elige tu ritmo. El avance de la app se marca solo; lo que estudies fuera lo marcas tú.</p>
+      <p class="muted">Sigue el orden del curso gratuito JNCIA-Junos de HPE: ves el módulo allí y el mismo día practicas aquí. Si no tomas el curso, úsalo como orden de lectura.</p>
       <div class="panel">
-        <div class="row" role="group" aria-label="Duración">${[2, 4, 8].map((n) => `<button data-weeks="${n}" aria-pressed="${p.weeks === n}">${n} semanas</button>`).join('')}</div>
+        <div class="row">${doneSelect()}</div>
+        <div class="row" role="group" aria-label="Duración" style="margin-top:12px">${[2, 4, 8].map((n) => `<button data-weeks="${n}" aria-pressed="${p.weeks === n}">${n} semanas</button>`).join('')}</div>
         <div class="row" style="margin-top:12px"><label for="start">Empiezo el</label><input type="date" id="start" value="${p.start}">
         <label for="examdate">Fecha del examen (opcional)</label><input type="date" id="examdate" value="${p.exam}"></div>
         ${p.exam && p.exam <= end ? `<p class="small" style="color:var(--warn)">Tu examen (${nice(p.exam)}) llega antes de terminar el plan (${nice(end)}). Considera uno más corto.</p>` : ''}
       </div>
       ${weeks().map((w) => `<div class="panel" ${w.current ? 'style="border-color:var(--accent)"' : ''}>
         <div class="row between"><h2 style="margin:0">Semana ${w.n}</h2><span class="small muted">${nice(w.from)} a ${nice(w.to)}${w.current ? ' · esta semana' : ''}</span></div>
-        <ul style="list-style:none;padding:0;display:grid;gap:6px;margin-bottom:0">${w.tasks.map(taskHtml).join('')}</ul></div>`).join('')}`;
+        ${weekHtml(w)}</div>`).join('')}`;
     on('[data-weeks]', (el) => { p.weeks = Number(el.dataset.weeks); save(); views.plan(); });
     on('#start', (el) => { if (el.value) { p.start = el.value; save(); views.plan(); } }, 'change');
     on('#examdate', (el) => { p.exam = el.value; save(); views.plan(); }, 'change');
     bindTasks();
+    bindDone(() => views.plan());
   };
 
   views.progreso = () => {
@@ -502,7 +544,8 @@
   const route = () => (location.hash.slice(1) || 'inicio').split('-');
   function render() {
     clearInterval(tickTimer);
-    const [name, a, b] = route();
+    const [name, a, ...rest] = route();
+    const b = rest.join('-');
     const fn = Object.prototype.hasOwnProperty.call(views, name) ? views[name] : views.inicio;
     document.querySelectorAll('#nav a').forEach((l) => {
       if (l.getAttribute('href') === '#' + name) { l.setAttribute('aria-current', 'page'); l.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }

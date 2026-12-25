@@ -22,7 +22,7 @@ STUDY.content[1] = {
 <h3>De decimal a binario</h3>
 <p>Ve de 128 hacia 1: si el valor cabe, escribe 1 y réstalo; si no, escribe 0. Para <b>172</b>: 128 (quedan 44), no 64, 32 (quedan 12), no 16, 8 (quedan 4), 4, no 2, no 1 → <code>10101100</code>.</p>
 <p>Valores de máscara que conviene memorizar: 128, 192, 224, 240, 248, 252, 254, 255.</p>
-<div class="tip">Practica en <a href="#ejercicios">Ejercicios</a> hasta que te salga sin pensar; el examen no permite calculadora.</div>`
+<div class="tip">Practica en <a href="#ejercicios">Ejercicios</a> hasta que te salga sin pensar.</div>`
     },
     {
       id: '1-2', title: 'Ethernet, switches y routers', refs: ['learning'],
@@ -127,7 +127,7 @@ STUDY.content[1] = {
 <h3>En Junos</h3>
 <p>Las direcciones IPv6 van en <code>family inet6</code>:</p>
 <p><code>set interfaces ge-0/0/1 unit 0 family inet6 address 2001:db8:1::1/64</code></p>
-<p>Puedes probarlo en la <a href="#terminal">terminal</a>.</p>`
+<p>Cuando veas los modos de la CLI (bloque 3), practícalo en el ejercicio de IPv6 de la terminal.</p>`
     },
     {
       id: '1-8', title: 'Longest match routing', refs: ['rfc4632'],
@@ -200,33 +200,33 @@ STUDY.content[1] = {
     ['Queue 3 por defecto en routers', 'network-control', 'cos']
   ],
   questions: [
-    { q: 'What is the decimal value of the binary number 11100000?', o: ['224', '192', '240', '208'], a: 0, t: 'binario', e: '128 + 64 + 32 = 224.' },
-    { q: 'What is the binary value of the decimal number 172?', o: ['10101100', '10101010', '11001010', '10110100'], a: 0, t: 'binario', e: '128 + 32 + 8 + 4 = 172.' },
-    { q: 'Which device separates broadcast domains by default?', o: ['Router', 'Hub', 'Repeater', 'Switch without VLANs'], a: 0, t: 'ethernet', e: 'Un router no reenvía broadcasts.' },
-    { q: 'A switch has 24 active full-duplex ports in one VLAN. How many broadcast domains are there?', o: ['1', '24', '2', '0'], a: 0, t: 'ethernet', e: 'Una VLAN es un broadcast domain; los puertos separan collision domains.' },
-    { q: 'What does a switch do with a unicast frame whose destination MAC address it does not know?', o: ['Floods it out all other ports in the VLAN', 'Drops it', 'Sends it to the default gateway only', 'Returns it to the sender'], a: 0, t: 'ethernet', e: 'Unknown unicast se inunda.' },
-    { q: 'Which protocol maps an IPv4 address to a MAC address?', o: ['ARP', 'DNS', 'ICMP', 'DHCP'], a: 0, t: 'direcciones', e: 'ARP resuelve IPv4 a MAC en la red local.' },
-    { q: 'A host sends a packet to a remote network. Which MAC address is the destination of the first frame?', o: ['The default gateway MAC address', 'The remote host MAC address', 'The broadcast MAC address', 'The local switch MAC address'], a: 0, t: 'direcciones', e: 'La MAC destino es la del siguiente salto.' },
-    { q: 'Which address is a private IPv4 address?', o: ['172.20.5.1', '172.32.5.1', '192.169.1.1', '11.0.0.1'], a: 0, t: 'ipv4', e: 'El rango privado 172.16/12 va de 172.16 a 172.31.' },
-    { q: 'Which subnet mask corresponds to a /28 prefix?', o: ['255.255.255.240', '255.255.255.224', '255.255.255.248', '255.255.255.192'], a: 0, t: 'ipv4', e: '/28 son 4 bits en el último octeto: 240.' },
-    { q: 'What is the broadcast address of 192.168.10.77/27?', o: ['192.168.10.95', '192.168.10.79', '192.168.10.127', '192.168.10.63'], a: 0, t: 'subredes', e: 'Bloque de 32: el rango es .64 a .95.' },
-    { q: 'How many usable host addresses are in a /26 subnet?', o: ['62', '64', '30', '126'], a: 0, t: 'subredes', e: '2^6 - 2 = 62.' },
-    { q: 'Which single prefix summarizes 10.1.0.0/24, 10.1.1.0/24, 10.1.2.0/24 and 10.1.3.0/24?', o: ['10.1.0.0/22', '10.1.0.0/23', '10.1.0.0/16', '10.1.0.0/26'], a: 0, t: 'subredes', e: 'Cuatro /24 alineados forman un /22.' },
-    { q: 'You need at least 100 hosts in one subnet with the least waste. Which prefix length do you choose?', o: ['/25', '/26', '/24', '/27'], a: 0, t: 'subredes', e: '/25 da 126 hosts; /26 solo 62.' },
-    { q: 'How long is an IPv6 address?', o: ['128 bits', '32 bits', '48 bits', '64 bits'], a: 0, t: 'ipv6', e: 'IPv6 usa 128 bits.' },
-    { q: 'Which is the correct shortest form of 2001:0db8:0000:0000:0000:ff00:0042:8329?', o: ['2001:db8::ff00:42:8329', '2001:db8:0:0:0:ff00:42:8329', '2001:db8::ff:42:8329', '2001:db8::ff00::42:8329'], a: 0, t: 'ipv6', e: 'Se quitan ceros a la izquierda y la racha de ceros se vuelve ::, solo una vez.' },
-    { q: 'Which IPv6 address is a link-local address?', o: ['fe80::1', '2001:db8::1', 'ff02::1', 'fd00::1'], a: 0, t: 'ipv6', e: 'Link-local es fe80::/10.' },
-    { q: 'Which type of address does IPv6 NOT use?', o: ['Broadcast', 'Unicast', 'Multicast', 'Anycast'], a: 0, t: 'ipv6', e: 'IPv6 no tiene broadcast.' },
-    { q: 'Which mechanism replaces ARP in IPv6?', o: ['Neighbor Discovery Protocol', 'IGMP', 'DHCPv6 only', 'Reverse ARP'], a: 0, t: 'ipv6', e: 'NDP usa Neighbor Solicitation y Advertisement sobre ICMPv6.' },
-    { q: 'Which multicast address reaches all routers on the local link?', o: ['ff02::2', 'ff02::1', 'fe80::2', '::1'], a: 0, t: 'ipv6', e: 'ff02::2 es all-routers; ff02::1 es all-nodes.' },
-    { q: 'What is the modified EUI-64 interface ID for MAC address 00:1b:21:3c:4d:5e?', o: ['021b:21ff:fe3c:4d5e', '001b:21ff:fe3c:4d5e', '021b:213c:fffe:4d5e', '001b:21fe:ff3c:4d5e'], a: 0, t: 'ipv6', e: 'Insertar fffe en medio e invertir el séptimo bit: 00 pasa a 02.' },
-    { q: 'Which statement about the IPv6 header is correct?', o: ['It has no header checksum', 'It is 20 bytes long', 'Routers along the path fragment packets', 'It uses a TTL field'], a: 0, t: 'ipv6', e: 'La cabecera fija es de 40 bytes, sin checksum, y usa hop limit.' },
-    { q: 'Under which protocol family do you configure an IPv6 address on a Junos interface?', o: ['inet6', 'inet', 'ipv6', 'iso'], a: 0, t: 'ipv6', e: 'family inet es IPv4; family inet6 es IPv6.' },
-    { q: 'A table has 0.0.0.0/0, 10.0.0.0/8, 10.1.0.0/16 and 10.1.1.0/24. Which route is used for 10.1.2.5?', o: ['10.1.0.0/16', '10.1.1.0/24', '10.0.0.0/8', '0.0.0.0/0'], a: 0, t: 'longest', e: '10.1.2.5 no está en 10.1.1.0/24; el más largo que coincide es /16.' },
-    { q: 'When is the default route used?', o: ['When no more specific route matches', 'Always, before other routes', 'Only for broadcast traffic', 'Only for directly connected networks'], a: 0, t: 'longest', e: '0.0.0.0/0 es el prefijo menos específico.' },
-    { q: 'Which protocol is connection-oriented?', o: ['TCP', 'UDP', 'IP', 'ICMP'], a: 0, t: 'protocolos', e: 'TCP establece una conexión y confirma la entrega.' },
-    { q: 'Which sequence establishes a TCP connection?', o: ['SYN, SYN-ACK, ACK', 'ACK, SYN, FIN', 'SYN, ACK, FIN', 'HELLO, REPLY, ACK'], a: 0, t: 'protocolos', e: 'Three-way handshake.' },
-    { q: 'What is the main purpose of class of service?', o: ['To treat traffic types differently during congestion', 'To increase the physical bandwidth of a link', 'To encrypt management sessions', 'To assign IP addresses to hosts'], a: 0, t: 'cos', e: 'CoS prioriza; no agrega ancho de banda.' },
-    { q: 'On a Junos router with default CoS settings, which forwarding class uses queue 0?', o: ['best-effort', 'network-control', 'expedited-forwarding', 'assured-forwarding'], a: 0, t: 'cos', e: '0 BE, 1 EF, 2 AF, 3 NC.' }
+    { l: '1-1', q: 'What is the decimal value of the binary number 11100000?', o: ['224', '192', '240', '208'], a: 0, t: 'binario', e: '128 + 64 + 32 = 224.' },
+    { l: '1-1', q: 'What is the binary value of the decimal number 172?', o: ['10101100', '10101010', '11001010', '10110100'], a: 0, t: 'binario', e: '128 + 32 + 8 + 4 = 172.' },
+    { l: '1-2', q: 'Which device separates broadcast domains by default?', o: ['Router', 'Hub', 'Repeater', 'Switch without VLANs'], a: 0, t: 'ethernet', e: 'Un router no reenvía broadcasts.' },
+    { l: '1-2', q: 'A switch has 24 active full-duplex ports in one VLAN. How many broadcast domains are there?', o: ['1', '24', '2', '0'], a: 0, t: 'ethernet', e: 'Una VLAN es un broadcast domain; los puertos separan collision domains.' },
+    { l: '1-2', q: 'What does a switch do with a unicast frame whose destination MAC address it does not know?', o: ['Floods it out all other ports in the VLAN', 'Drops it', 'Sends it to the default gateway only', 'Returns it to the sender'], a: 0, t: 'ethernet', e: 'Unknown unicast se inunda.' },
+    { l: '1-3', q: 'Which protocol maps an IPv4 address to a MAC address?', o: ['ARP', 'DNS', 'ICMP', 'DHCP'], a: 0, t: 'direcciones', e: 'ARP resuelve IPv4 a MAC en la red local.' },
+    { l: '1-3', q: 'A host sends a packet to a remote network. Which MAC address is the destination of the first frame?', o: ['The default gateway MAC address', 'The remote host MAC address', 'The broadcast MAC address', 'The local switch MAC address'], a: 0, t: 'direcciones', e: 'La MAC destino es la del siguiente salto.' },
+    { l: '1-4', q: 'Which address is a private IPv4 address?', o: ['172.20.5.1', '172.32.5.1', '192.169.1.1', '11.0.0.1'], a: 0, t: 'ipv4', e: 'El rango privado 172.16/12 va de 172.16 a 172.31.' },
+    { l: '1-4', q: 'Which subnet mask corresponds to a /28 prefix?', o: ['255.255.255.240', '255.255.255.224', '255.255.255.248', '255.255.255.192'], a: 0, t: 'ipv4', e: '/28 son 4 bits en el último octeto: 240.' },
+    { l: '1-5', q: 'What is the broadcast address of 192.168.10.77/27?', o: ['192.168.10.95', '192.168.10.79', '192.168.10.127', '192.168.10.63'], a: 0, t: 'subredes', e: 'Bloque de 32: el rango es .64 a .95.' },
+    { l: '1-5', q: 'How many usable host addresses are in a /26 subnet?', o: ['62', '64', '30', '126'], a: 0, t: 'subredes', e: '2^6 - 2 = 62.' },
+    { l: '1-5', q: 'Which single prefix summarizes 10.1.0.0/24, 10.1.1.0/24, 10.1.2.0/24 and 10.1.3.0/24?', o: ['10.1.0.0/22', '10.1.0.0/23', '10.1.0.0/16', '10.1.0.0/26'], a: 0, t: 'subredes', e: 'Cuatro /24 alineados forman un /22.' },
+    { l: '1-5', q: 'You need at least 100 hosts in one subnet with the least waste. Which prefix length do you choose?', o: ['/25', '/26', '/24', '/27'], a: 0, t: 'subredes', e: '/25 da 126 hosts; /26 solo 62.' },
+    { l: '1-6', q: 'How long is an IPv6 address?', o: ['128 bits', '32 bits', '48 bits', '64 bits'], a: 0, t: 'ipv6', e: 'IPv6 usa 128 bits.' },
+    { l: '1-6', q: 'Which is the correct shortest form of 2001:0db8:0000:0000:0000:ff00:0042:8329?', o: ['2001:db8::ff00:42:8329', '2001:db8:0:0:0:ff00:42:8329', '2001:db8::ff:42:8329', '2001:db8::ff00::42:8329'], a: 0, t: 'ipv6', e: 'Se quitan ceros a la izquierda y la racha de ceros se vuelve ::, solo una vez.' },
+    { l: '1-6', q: 'Which IPv6 address is a link-local address?', o: ['fe80::1', '2001:db8::1', 'ff02::1', 'fd00::1'], a: 0, t: 'ipv6', e: 'Link-local es fe80::/10.' },
+    { l: '1-6', q: 'Which type of address does IPv6 NOT use?', o: ['Broadcast', 'Unicast', 'Multicast', 'Anycast'], a: 0, t: 'ipv6', e: 'IPv6 no tiene broadcast.' },
+    { l: '1-7', q: 'Which mechanism replaces ARP in IPv6?', o: ['Neighbor Discovery Protocol', 'IGMP', 'DHCPv6 only', 'Reverse ARP'], a: 0, t: 'ipv6', e: 'NDP usa Neighbor Solicitation y Advertisement sobre ICMPv6.' },
+    { l: '1-7', q: 'Which multicast address reaches all routers on the local link?', o: ['ff02::2', 'ff02::1', 'fe80::2', '::1'], a: 0, t: 'ipv6', e: 'ff02::2 es all-routers; ff02::1 es all-nodes.' },
+    { l: '1-7', q: 'What is the modified EUI-64 interface ID for MAC address 00:1b:21:3c:4d:5e?', o: ['021b:21ff:fe3c:4d5e', '001b:21ff:fe3c:4d5e', '021b:213c:fffe:4d5e', '001b:21fe:ff3c:4d5e'], a: 0, t: 'ipv6', e: 'Insertar fffe en medio e invertir el séptimo bit: 00 pasa a 02.' },
+    { l: '1-7', q: 'Which statement about the IPv6 header is correct?', o: ['It has no header checksum', 'It is 20 bytes long', 'Routers along the path fragment packets', 'It uses a TTL field'], a: 0, t: 'ipv6', e: 'La cabecera fija es de 40 bytes, sin checksum, y usa hop limit.' },
+    { l: '1-7', q: 'Under which protocol family do you configure an IPv6 address on a Junos interface?', o: ['inet6', 'inet', 'ipv6', 'iso'], a: 0, t: 'ipv6', e: 'family inet es IPv4; family inet6 es IPv6.' },
+    { l: '1-8', q: 'A table has 0.0.0.0/0, 10.0.0.0/8, 10.1.0.0/16 and 10.1.1.0/24. Which route is used for 10.1.2.5?', o: ['10.1.0.0/16', '10.1.1.0/24', '10.0.0.0/8', '0.0.0.0/0'], a: 0, t: 'longest', e: '10.1.2.5 no está en 10.1.1.0/24; el más largo que coincide es /16.' },
+    { l: '1-8', q: 'When is the default route used?', o: ['When no more specific route matches', 'Always, before other routes', 'Only for broadcast traffic', 'Only for directly connected networks'], a: 0, t: 'longest', e: '0.0.0.0/0 es el prefijo menos específico.' },
+    { l: '1-9', q: 'Which protocol is connection-oriented?', o: ['TCP', 'UDP', 'IP', 'ICMP'], a: 0, t: 'protocolos', e: 'TCP establece una conexión y confirma la entrega.' },
+    { l: '1-9', q: 'Which sequence establishes a TCP connection?', o: ['SYN, SYN-ACK, ACK', 'ACK, SYN, FIN', 'SYN, ACK, FIN', 'HELLO, REPLY, ACK'], a: 0, t: 'protocolos', e: 'Three-way handshake.' },
+    { l: '1-10', q: 'What is the main purpose of class of service?', o: ['To treat traffic types differently during congestion', 'To increase the physical bandwidth of a link', 'To encrypt management sessions', 'To assign IP addresses to hosts'], a: 0, t: 'cos', e: 'CoS prioriza; no agrega ancho de banda.' },
+    { l: '1-10', q: 'On a Junos router with default CoS settings, which forwarding class uses queue 0?', o: ['best-effort', 'network-control', 'expedited-forwarding', 'assured-forwarding'], a: 0, t: 'cos', e: '0 BE, 1 EF, 2 AF, 3 NC.' }
   ]
 };

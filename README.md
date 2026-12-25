@@ -8,7 +8,8 @@ No está afiliada ni respaldada por HPE o Juniper Networks. Todo el contenido es
 - Guía de los bloques 1 (Networking Fundamentals, con IPv6), 2 (Junos OS Fundamentals) y 3 (User Interfaces), con enlaces a las fuentes.
 - Ejercicios generados de binario, subredes IPv4, IPv6 y longest match.
 - Tarjetas de repaso, preguntas con explicación y simulacro con reloj.
-- Plan de estudio de 2, 4 u 8 semanas y seguimiento de temas débiles.
+- Plan de estudio de 2, 4 u 8 semanas que sigue el orden de módulos del curso gratuito de HPE, desde donde vayas.
+- Preguntas al final de cada lección y seguimiento de temas débiles.
 - Terminal CLI simulada con 9 ejercicios guiados.
 - Sin cuentas: el avance se guarda en el navegador. Funciona sin conexión después de la primera visita.
 

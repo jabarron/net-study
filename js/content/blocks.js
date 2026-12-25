@@ -7,6 +7,7 @@ STUDY.sources = {
   overview: { t: 'Junos OS Overview (PDF)', u: 'https://networkingdocs.hpe.com/documentation/us/en/software/junos/junos-overview/junos-overview.pdf' },
   arch: { t: 'Junos OS Architecture Overview', u: 'https://networkingdocs.hpe.com/documentation/us/en/software/junos/junos-overview/topics/concept/junos-software-architecture.html' },
   procs: { t: 'Software infrastructure and processes (EX Series)', u: 'https://networkingdocs.hpe.com/documentation/en_US/release-independent/junos/topics/concept/ex-series-software-infrastructure.html' },
+  evo: { t: 'Junos OS Evolved Overview (diferencia con Junos OS)', u: 'https://www.juniper.net/documentation/us/en/software/junos/overview-evo/topics/concept/evo-overview.html' },
   beginner: { t: 'Day One: Beginner’s Guide to Learning Junos (libro gratuito)', u: 'https://networkingdocs.hpe.com/documentation/en_US/day-one-books/junos-beginners-guide.pdf' },
   explore: { t: 'Day One: Exploring the Junos CLI (libro gratuito)', u: 'https://networkingdocs.hpe.com/documentation/en_US/day-one-books/ExploreJunosCLI_2ndEd.pdf' },
   cliguide: { t: 'CLI User Guide (PDF)', u: 'https://networkingdocs.hpe.com/documentation/us/en/software/junos/cli/cli.pdf' },

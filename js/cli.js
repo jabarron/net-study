@@ -5,16 +5,28 @@
   /* ---------- configuration schema (small subset) ---------- */
   const F = (h) => ({ k: 'flag', h });
   const V = (h, label, re) => ({ k: 'value', h, label, re });
-  const L = (h, label) => ({ k: 'list', h, label });
+  const L = (h, label, re) => ({ k: 'list', h, label, re });
   const C = (h, c, presence, w) => ({ k: 'cont', h, c: c || {}, presence: !!presence, w });
   const N = (h, label, node, opt) => Object.assign({ k: 'named', h, label, node }, opt || {});
 
-  const IPV4 = /^\d{1,3}(\.\d{1,3}){3}(\/\d{1,2})?$/;
+  const v4 = (s) => /^\d{1,3}(\.\d{1,3}){3}$/.test(s) && s.split('.').every((o) => Number(o) <= 255);
+  const v6 = (s) => {
+    const half = s.split('::');
+    if (half.length > 2) return false;
+    const groups = half.flatMap((h) => (h ? h.split(':') : []));
+    return groups.every((g) => /^[0-9a-f]{1,4}$/i.test(g)) && (half.length === 2 ? groups.length < 8 : groups.length === 8);
+  };
+  /* an address with an optional prefix length */
+  const withPrefix = (valid, max) => ({ test: (s) => { const [a, len, extra] = s.split('/'); return extra === undefined && valid(a) && (len === undefined || (/^\d{1,3}$/.test(len) && Number(len) <= max)); } });
+  const IPV4 = withPrefix(v4, 32);
+  const IPV6 = withPrefix(v6, 128);
+  const HOST4 = { test: v4 };
+  const ANYIP = { test: (s) => v4(s) || v6(s) };
   const IFNAME = /^((ge|xe|et|fe)-\d+\/\d+\/\d+|lo0|fxp0|me0|em0|irb)$/;
 
   const family = C('Protocol family', {
     inet: C('IPv4 parameters', { address: N('Interface address', '<address/prefix>', C('', {}, true), { re: IPV4 }) }, true),
-    inet6: C('IPv6 parameters', { address: N('Interface address', '<address/prefix>', C('', {}, true)) }, true)
+    inet6: C('IPv6 parameters', { address: N('Interface address', '<address/prefix>', C('', {}, true), { re: IPV6 }) }, true)
   });
   const ifNode = C('Interface', {
     description: V('Text description of interface', '<text>'),
@@ -26,7 +38,7 @@
       'host-name': V('Hostname for this router', '<name>'),
       'domain-name': V('Domain name', '<domain>'),
       'time-zone': V('Time zone', '<zone>'),
-      'name-server': L('DNS name servers', '<address>'),
+      'name-server': L('DNS name servers', '<address>', ANYIP),
       services: C('System services', {
         ssh: C('Allow ssh access', {}, true),
         telnet: C('Allow telnet login', {}, true),
@@ -41,7 +53,7 @@
     }),
     interfaces: C('Interface configuration', {}, false, { label: '<interface-name>', re: IFNAME, node: ifNode }),
     'routing-options': C('Protocol-independent routing options', {
-      static: C('Static routes', { route: N('Static route', '<destination>', C('', { 'next-hop': V('Next hop', '<address>', IPV4) }), { re: IPV4, oneLine: 'next-hop' }) })
+      static: C('Static routes', { route: N('Static route', '<destination>', C('', { 'next-hop': V('Next hop', '<address>', HOST4) }), { re: IPV4, oneLine: 'next-hop' }) })
     }),
     protocols: C('Routing protocols', {
       lldp: C('Link Layer Discovery Protocol', { interface: N('Interface', '<interface-name>', C('', {}, true)) }, true),

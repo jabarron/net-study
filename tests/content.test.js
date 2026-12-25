@@ -6,8 +6,9 @@ const vm = require('node:vm');
 
 const ctx = { window: {} };
 ctx.STUDY = ctx.window.STUDY = {};
-for (const f of ['blocks', 'block1', 'block2', 'block3']) vm.runInNewContext(fs.readFileSync(path.join(__dirname, `../js/content/${f}.js`), 'utf8'), ctx);
+for (const f of ['blocks', 'block1', 'block2', 'block3', 'course']) vm.runInNewContext(fs.readFileSync(path.join(__dirname, `../js/content/${f}.js`), 'utf8'), ctx);
 const S = ctx.STUDY;
+const lessonIds = new Set(Object.values(S.content).flatMap((b) => b.lessons.map((l) => l.id)));
 
 test('questions have four distinct options and a valid answer', () => {
   for (const [id, b] of Object.entries(S.content)) {
@@ -24,4 +25,20 @@ test('questions have four distinct options and a valid answer', () => {
 
 test('lesson references exist', () => {
   Object.values(S.content).forEach((b) => b.lessons.forEach((l) => l.refs.forEach((r) => assert.ok(S.sources[r], l.id + ' ' + r))));
+});
+
+test('every question points to the lesson that teaches it', () => {
+  Object.values(S.content).forEach((b) => b.questions.forEach((q) => assert.ok(lessonIds.has(q.l), q.q)));
+});
+
+test('course route lists modules 1 to 38 and splits the pending ones into weeks without losing any', () => {
+  assert.deepEqual(Array.from(S.course, (m) => m.n), Array.from({ length: 38 }, (_, i) => i + 1));
+  for (const done of [0, 4, 20, 37]) {
+    for (const n of [2, 4, 8]) {
+      const got = Array.from(S.splitWeeks(done, n)).flatMap((w) => Array.from(w, (m) => m.n));
+      assert.deepEqual(got, Array.from({ length: 38 - done }, (_, i) => done + 1 + i), `done ${done}, weeks ${n}`);
+    }
+  }
+  const mins = Array.from(S.splitWeeks(4, 4), (w) => Array.from(w).reduce((s, m) => s + m.min, 0));
+  assert.ok(Math.max(...mins) - Math.min(...mins) <= 150, String(mins));
 });
