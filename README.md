@@ -5,10 +5,11 @@ Guía y herramienta de repaso **no oficial** para el examen JN0-106. En español
 No está afiliada ni respaldada por HPE o Juniper Networks. Todo el contenido es propio; no incluye preguntas reales del examen.
 
 ## Qué trae
-- Guía de los bloques 2 (Junos OS Fundamentals) y 3 (User Interfaces), con enlaces a la documentación oficial.
+- Guía de los bloques 1 (Networking Fundamentals, con IPv6), 2 (Junos OS Fundamentals) y 3 (User Interfaces), con enlaces a las fuentes.
+- Ejercicios generados de binario, subredes IPv4, IPv6 y longest match.
 - Tarjetas de repaso, preguntas con explicación y simulacro con reloj.
 - Plan de estudio de 2, 4 u 8 semanas y seguimiento de temas débiles.
-- Terminal CLI simulada con 8 ejercicios guiados.
+- Terminal CLI simulada con 9 ejercicios guiados.
 - Sin cuentas: el avance se guarda en el navegador. Funciona sin conexión después de la primera visita.
 
 ## Usarla

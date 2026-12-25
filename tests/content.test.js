@@ -6,7 +6,7 @@ const vm = require('node:vm');
 
 const ctx = { window: {} };
 ctx.STUDY = ctx.window.STUDY = {};
-for (const f of ['blocks', 'block2', 'block3']) vm.runInNewContext(fs.readFileSync(path.join(__dirname, `../js/content/${f}.js`), 'utf8'), ctx);
+for (const f of ['blocks', 'block1', 'block2', 'block3']) vm.runInNewContext(fs.readFileSync(path.join(__dirname, `../js/content/${f}.js`), 'utf8'), ctx);
 const S = ctx.STUDY;
 
 test('questions have four distinct options and a valid answer', () => {

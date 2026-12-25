@@ -7,13 +7,14 @@
   const DAY = 86400000;
   const available = Object.keys(S.content).map(Number);
   const TOPICS = {
+    binario: 'Binario', ethernet: 'Ethernet, switches y routers', direcciones: 'Direcciones y ARP', ipv4: 'IPv4', subredes: 'Subredes', ipv6: 'IPv6', longest: 'Longest match', protocolos: 'TCP y UDP', cos: 'CoS',
     arquitectura: 'Arquitectura de Junos', procesos: 'Procesos', 're-pfe': 'RE y PFE', tablas: 'Routing y forwarding table', trafico: 'Transit y exception traffic',
     modos: 'Modos de la CLI', ayuda: 'Ayuda y autocompletado', teclado: 'Atajos de teclado', pipe: 'Filtros con pipe', navegacion: 'Navegación', commit: 'Commit',
     rollback: 'Rollback', rescue: 'Rescue', load: 'Load', configure: 'Modos de configure', jweb: 'J-Web'
   };
 
   /* ---------- storage ---------- */
-  const blank = () => ({ read: {}, cards: {}, q: {}, ex: {}, exams: [], plan: { weeks: 4, start: today(), exam: '', manual: {} } });
+  const blank = () => ({ read: {}, cards: {}, q: {}, ex: {}, drills: {}, exams: [], plan: { weeks: 4, start: today(), exam: '', manual: {} } });
   function normalize(d) {
     const b = blank();
     const o = Object.assign(b, d && typeof d === 'object' ? d : {});
@@ -36,6 +37,8 @@
   const $ = (sel) => view.querySelector(sel);
   function on(sel, fn, ev) { view.querySelectorAll(sel).forEach((el) => el.addEventListener(ev || 'click', (e) => fn(el, e))); }
   const block = (id) => S.blocks.find((b) => b.id === id);
+  const listText = (a) => (a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' y ' + a[a.length - 1]);
+  const drillOk = (k) => { const r = data.drills[k]; return Boolean(r && r.n >= 10 && r.ok / r.n >= 0.8); };
   const questions = (ids) => ids.flatMap((b) => S.content[b].questions.map((q) => Object.assign({ b, id: b + ':' + q.q }, q)));
   const cards = (ids) => ids.flatMap((b) => S.content[b].cards.map((c) => ({ b, id: b + ':' + c[0], front: c[0], back: c[1], t: c[2] })));
   const bar = (n, total) => `<div class="bar"><b style="width:${total ? Math.round((n / total) * 100) : 0}%"></b></div>`;
@@ -75,6 +78,7 @@
       { id: 'c' + item, t: name + 'repasar todas las tarjetas', href: 'tarjetas', auto: () => s.seenCards === s.cards },
       { id: 'q' + item, t: name + '15 preguntas o más con 80 % de aciertos', href: 'preguntas', auto: () => s.answered >= 15 && s.acc >= 80 }
     ];
+    if (item === 1) list.push({ id: 'd1', t: name + '10 ejercicios de subredes y 10 de IPv6 con 80 % de aciertos', href: 'ejercicios', auto: () => drillOk('ipv4') && drillOk('ipv6') });
     if (item === 3) list.push({ id: 't3', t: name + 'completar los ejercicios de terminal', href: 'terminal', auto: () => S.exercises.every((e) => data.ex[e.id]) });
     return list;
   }
@@ -128,7 +132,7 @@
     const bid = Number(b);
     const c = S.content[bid];
     if (!c) {
-      view.innerHTML = `<h1>Guía de estudio</h1><p class="muted">Los 7 bloques del examen. Los bloques 2 y 3 están completos; los demás llegan en las siguientes entregas.</p>
+      view.innerHTML = `<h1>Guía de estudio</h1><p class="muted">Los 7 bloques del examen. Ya están los bloques ${listText(available)}; los demás llegan en las siguientes entregas.</p>
       <ul class="block-list">${S.blocks.map((x) => {
         const s = stats(x.id);
         return `<li><span class="num">${x.id}</span><div>
@@ -228,10 +232,10 @@
   views.simulacro = () => {
     const pool = questions(available);
     if (!exam) {
-      const sizes = [20, 30, pool.length];
+      const sizes = [20, 30, Math.min(S.exam.questions, pool.length)];
       const last = data.exams.slice(-5).reverse();
       view.innerHTML = `<h1>Simulacro</h1>
-        <p class="muted">Con reloj y sin respuestas hasta el final, al mismo ritmo del examen real (${S.exam.questions} preguntas en ${S.exam.minutes} minutos). Por ahora usa solo los bloques ${available.join(' y ')}; el simulacro completo llega cuando estén los 7.</p>
+        <p class="muted">Con reloj y sin respuestas hasta el final, al mismo ritmo del examen real (${S.exam.questions} preguntas en ${S.exam.minutes} minutos). Por ahora usa solo los bloques ${listText(available)}; el examen completo se podrá simular cuando estén los 7.</p>
         <div class="row">${sizes.map((n) => `<button class="primary" data-n="${n}">${n} preguntas, ${Math.round((n * S.exam.minutes) / S.exam.questions)} min</button>`).join('')}</div>
         ${last.length ? `<h2>Últimos resultados</h2><ul>${last.map((e) => `<li>${nice(e.date)}: ${e.score}/${e.total} (${Math.round((e.score / e.total) * 100)} %)</li>`).join('')}</ul>` : ''}
         <p class="small muted">La nota mínima oficial no está publicada. Como meta propia, apunta a 80 % o más.</p>`;
@@ -412,6 +416,37 @@
     guide(); paint();
   };
 
+  let drill = { kind: 'ipv4', item: null, done: false };
+  views.ejercicios = () => {
+    const D = S.drills;
+    if (!drill.item || drill.done) drill = { kind: drill.kind, item: D.make(drill.kind), done: false };
+    const it = drill.item, r = data.drills[drill.kind] || { n: 0, ok: 0 };
+    view.innerHTML = `<h1>Ejercicios de cálculo</h1>
+      <p class="muted">Se generan al momento, así que no se acaban. Hazlos sin calculadora.</p>
+      <div class="row" role="group" aria-label="Tipo">${Object.entries(D.kinds).map(([k, n]) => `<button data-kind="${k}" aria-pressed="${drill.kind === k}">${n}</button>`).join('')}</div>
+      <p class="small muted">${D.kinds[drill.kind]}: ${r.ok} de ${r.n} correctos.</p>
+      <div class="panel"><p style="overflow-wrap:anywhere"><b>${esc(it.prompt)}</b></p>
+        ${it.options ? `<div class="options">${it.options.map((o, i) => `<button data-o="${i}">${esc(o)}</button>`).join('')}</div>`
+        : `<form id="form" class="row"><input id="answer" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${esc(it.hint)}" aria-label="Tu respuesta" style="flex:1;min-width:0"><button class="primary" id="go">Comprobar</button></form>`}
+        <div id="fb" aria-live="polite"></div></div>`;
+    on('[data-kind]', (el) => { drill = { kind: el.dataset.kind, item: null, done: false }; views.ejercicios(); });
+    function answer(value) {
+      if (drill.done) return;
+      drill.done = true;
+      const ok = it.check(value);
+      data.drills[drill.kind] = { n: r.n + 1, ok: r.ok + (ok ? 1 : 0) };
+      save();
+      view.querySelectorAll('[data-o]').forEach((b) => { b.disabled = true; if (it.options[b.dataset.o] === it.answer) b.classList.add('right'); else if (it.options[b.dataset.o] === value) b.classList.add('wrong'); });
+      const go = $('#go');
+      if (go) { go.disabled = true; $('#answer').readOnly = true; }
+      $('#fb').innerHTML = `<p style="overflow-wrap:anywhere"><b>${ok ? 'Correcto.' : 'No es esa. Respuesta: ' + esc(it.answer)}</b><br>${esc(it.explain)}</p><button class="primary" id="next">Otro ejercicio</button>`;
+      on('#next', () => { drill = { kind: drill.kind, item: null, done: false }; views.ejercicios(); const a = $('#answer'); if (a) a.focus(); });
+      $('#next').focus();
+    }
+    on('[data-o]', (el) => answer(it.options[el.dataset.o]));
+    on('#form', (el, e) => { e.preventDefault(); const v = $('#answer').value; if (v.trim()) answer(v); }, 'submit');
+  };
+
   views.plan = () => {
     const p = data.plan;
     const end = addDays(p.start, p.weeks * 7 - 1);
@@ -441,6 +476,7 @@
         <p class="small">Lecciones leídas: ${s.read}/${s.lessons}</p>${bar(s.read, s.lessons)}
         <p class="small">Tarjetas que ya dominas: ${s.known}/${s.cards}</p>${bar(s.known, s.cards)}
         <p class="small">Preguntas respondidas: ${s.answered}/${s.total}${s.acc === null ? '' : `, ${s.acc} % de aciertos en el último intento`}</p>${bar(s.answered, s.total)}</div>`; }).join('')}
+      <p class="small">Ejercicios de cálculo: ${Object.entries(S.drills.kinds).map(([k, n]) => { const r = data.drills[k] || { n: 0, ok: 0 }; return `${n} ${r.ok}/${r.n}`; }).join(' · ')}</p>
       <p class="small">Ejercicios de terminal completados: ${S.exercises.filter((e) => data.ex[e.id]).length}/${S.exercises.length}</p>
       <h2>Temas débiles</h2>
       ${weak.length ? `<ul>${weak.map((w) => `<li>${esc(TOPICS[w.t] || w.t)}: ${w.acc} % (<a href="#guia-${w.b}">repasar bloque ${w.b}</a>)</li>`).join('')}</ul>` : '<p class="muted">Ninguno por ahora. Aparecen aquí los temas con menos de 70 % de aciertos.</p>'}

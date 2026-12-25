@@ -57,6 +57,12 @@ window.STUDY = window.STUDY || {};
       { text: 'Borra todas las interfaces y haz commit.', hint: 'delete interfaces  (y después)  commit', done: (r, s) => !s.active.interfaces },
       { text: 'Carga la rescue configuration.', hint: 'rollback rescue', done: is(/^rollback rescue$/) },
       { text: 'Actívala.', hint: 'commit', done: (r, s) => Boolean(s.active.interfaces) }
+    ] },
+    { id: 'ipv6', title: '9. Configurar IPv6', intro: 'Dale una dirección IPv6 a ge-0/0/1.', steps: [
+      { text: 'Entra a configuration mode.', hint: 'configure', done: inMode('conf') },
+      { text: 'Configura 2001:db8:1::1/64 en la unit 0.', hint: 'set interfaces ge-0/0/1 unit 0 family inet6 address 2001:db8:1::1/64', done: (r, s) => JSON.stringify((s.candidate.interfaces || {})['ge-0/0/1'] || {}).includes('2001:db8:1::1/64') },
+      { text: 'Activa el cambio.', hint: 'commit', done: (r, s) => JSON.stringify(s.active).includes('2001:db8:1::1/64') },
+      { text: 'Verifica la dirección en las interfaces.', hint: 'run show interfaces terse', done: is(/^run show interfaces terse/) }
     ] }
   ];
 })();
