@@ -6,7 +6,7 @@ const vm = require('node:vm');
 
 const ctx = { window: {} };
 ctx.STUDY = ctx.window.STUDY = {};
-for (const f of ['blocks', 'block1', 'block2', 'block3', 'course']) vm.runInNewContext(fs.readFileSync(path.join(__dirname, `../js/content/${f}.js`), 'utf8'), ctx);
+for (const f of ['blocks', 'block1', 'block2', 'block3', 'block4', 'block5', 'block6', 'block7', 'course']) vm.runInNewContext(fs.readFileSync(path.join(__dirname, `../js/content/${f}.js`), 'utf8'), ctx);
 const S = ctx.STUDY;
 const lessonIds = new Set(Object.values(S.content).flatMap((b) => b.lessons.map((l) => l.id)));
 
@@ -41,4 +41,12 @@ test('course route lists modules 1 to 38 and splits the pending ones into weeks 
   }
   const mins = Array.from(S.splitWeeks(4, 4), (w) => Array.from(w).reduce((s, m) => s + m.min, 0));
   assert.ok(Math.max(...mins) - Math.min(...mins) <= 150, String(mins));
+});
+
+test('the route only links to lessons that exist, and every technical module has one', () => {
+  S.course.forEach((m) => {
+    m.l.forEach((id) => assert.ok(lessonIds.has(id), `module ${m.n} -> ${id}`));
+    if (![1, 26, 38].includes(m.n)) assert.ok(m.l.length, `module ${m.n} has no lesson`);
+  });
+  lessonIds.forEach((id) => assert.ok(Object.values(S.content).some((b) => b.questions.some((q) => q.l === id)), 'no question for ' + id));
 });

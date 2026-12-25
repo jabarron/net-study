@@ -10,7 +10,11 @@
     binario: 'Binario', ethernet: 'Ethernet, switches y routers', direcciones: 'Direcciones y ARP', ipv4: 'IPv4', subredes: 'Subredes', ipv6: 'IPv6', longest: 'Longest match', protocolos: 'TCP y UDP', cos: 'CoS',
     arquitectura: 'Arquitectura de Junos', procesos: 'Procesos', 're-pfe': 'RE y PFE', tablas: 'Routing y forwarding table', trafico: 'Transit y exception traffic',
     modos: 'Modos de la CLI', ayuda: 'Ayuda y autocompletado', teclado: 'Atajos de teclado', pipe: 'Filtros con pipe', navegacion: 'Navegación', commit: 'Commit',
-    rollback: 'Rollback', rescue: 'Rescue', load: 'Load', configure: 'Modos de configure', jweb: 'J-Web'
+    rollback: 'Rollback', rescue: 'Rescue', load: 'Load', configure: 'Modos de configure', jweb: 'J-Web',
+    vlans: 'VLANs y trunks', nombres: 'Nombres de interfaces', interfaces: 'Interfaces', inicial: 'Configuración inicial', usuarios: 'Usuarios y login classes', autenticacion: 'Autenticación', 'ntp-snmp': 'NTP y SNMP', grupos: 'Groups y archival', logging: 'Syslog y tracing', apis: 'APIs',
+    show: 'Comandos show y monitor', errores: 'Errores de interfaz', herramientas: 'Ping, traceroute y SSH', software: 'Instalación de software', apagado: 'Apagado', recuperacion: 'Recuperar root',
+    'tablas-rutas': 'Routing tables', preference: 'Route preference', estaticas: 'Rutas estáticas', instancias: 'Routing instances', dinamicos: 'Protocolos dinámicos', ospf: 'OSPF',
+    'politicas-defecto': 'Políticas por defecto', estructura: 'Terms y actions', 'route-filter': 'Route filters', filtros: 'Firewall filters', urpf: 'Unicast RPF'
   };
 
   /* ---------- storage ---------- */
@@ -82,10 +86,14 @@
     const links = m.l.map(lesson).filter(Boolean).map((l) => `<li><a href="#guia-${l.id}">${esc(l.title)}</a>${data.read[l.id] ? ' <span class="tag ok">Leída</span>' : ''}</li>`);
     (m.ex || []).forEach((id) => { const e = S.exercises.find((x) => x.id === id); if (e) links.push(`<li><a href="#terminal-${id}">Terminal: ${esc(e.title.replace(/^\d+\. /, ''))}</a>${data.ex[id] ? ' <span class="tag ok">Hecho</span>' : ''}</li>`); });
     if (m.drill) links.push(`<li><a href="#ejercicios-${m.drill}">Ejercicios de ${esc(S.drills.kinds[m.drill])}</a></li>`);
-    const missing = m.l.length && !m.l.every(lesson);
-    return `<li class="module"><div class="task"><input type="checkbox" id="task-m${m.n}" data-task="m${m.n}" ${data.plan.manual['m' + m.n] ? 'checked' : ''}>
+    if (m.sim) links.push('<li><a href="#simulacro">Practica antes con el simulacro</a></li>');
+    return `<li class="module"><div class="task"><input type="checkbox" id="task-m${m.n}" data-task="m${m.n}" ${m.n <= data.plan.done ? 'checked disabled' : data.plan.manual['m' + m.n] ? 'checked' : ''}>
       <label for="task-m${m.n}"><b>Módulo ${m.n}</b> · ${esc(m.label)}</label><span class="small muted">${hours(m.min)}</span></div>
-      ${links.length ? `<ul class="small">${links.join('')}</ul>` : ''}${missing ? '<p class="small muted">Lecciones de la app en preparación.</p>' : ''}${m.note ? `<p class="small muted">${esc(m.note)}</p>` : ''}</li>`;
+      ${links.length ? `<ul class="small">${links.join('')}</ul>` : ''}${m.note ? `<p class="small muted">${esc(m.note)}</p>` : ''}</li>`;
+  };
+  const doneHtml = () => {
+    const mods = S.course.filter((m) => m.n <= data.plan.done);
+    return mods.length ? `<details class="panel"><summary><b>Módulos que ya completaste (1 a ${data.plan.done})</b> · tócalo para repasarlos</summary><ol class="plain">${mods.map(moduleHtml).join('')}</ol></details>` : '';
   };
   const taskHtml = (t) => `<li class="task"><input type="checkbox" id="task-${t.id}" data-task="${t.id}" ${isDone(t) ? 'checked' : ''} ${t.auto && t.auto() ? 'disabled' : ''}>
     <label for="task-${t.id}">${esc(t.t)}</label>${t.href ? `<a class="small" href="#${t.href}">Abrir</a>` : ''}</li>`;
@@ -115,11 +123,12 @@
       <h1>Prepara tu ${S.exam.code}</h1>
       <p class="muted">${S.exam.questions} preguntas de opción múltiple, ${S.exam.minutes} minutos, en inglés, sobre ${S.exam.version}.${exam !== null && exam >= 0 ? ` <b>Faltan ${exam} días.</b>` : ''}</p>
       <div class="faceplate">${ports}</div>
-      <p class="legend">Un puerto por bloque del examen. Verde: dominado. Ámbar: en progreso. Punteado: contenido aún no disponible.</p>
+      <p class="legend">Un puerto por bloque del examen. Verde: dominado. Ámbar: en progreso.${available.length < 7 ? ' Punteado: contenido aún no disponible.' : ''}</p>
       <div class="panel">
         <div class="row between"><h2 style="margin:0">Semana ${w.n} de ${data.plan.weeks}</h2><span class="muted small">${nice(w.from)} a ${nice(w.to)}</span></div>
         <div class="row">${doneSelect()}</div>
         ${weekHtml(w)}
+        ${doneHtml()}
         <a href="#plan">Ver todo el plan o cambiar el ritmo</a>
       </div>
       <div class="row">
@@ -136,7 +145,7 @@
     const bid = Number(b);
     const c = S.content[bid];
     if (!c) {
-      view.innerHTML = `<h1>Guía de estudio</h1><p class="muted">Los 7 bloques del examen. Ya están los bloques ${listText(available)}; los demás llegan en las siguientes entregas.</p>
+      view.innerHTML = `<h1>Guía de estudio</h1><p class="muted">Los 7 bloques del examen.${available.length < 7 ? ` Ya están los bloques ${listText(available)}; los demás llegan en las siguientes entregas.` : ' Las lecciones marcadas como «Extra» vienen del curso y van más allá de los objetivos.'}</p>
       <ul class="block-list">${S.blocks.map((x) => {
         const s = stats(x.id);
         return `<li><span class="num">${x.id}</span><div>
@@ -268,12 +277,12 @@
 
   let exam = null, tickTimer = null;
   views.simulacro = () => {
-    const pool = questions(available);
+    const pool = questions(available).filter((q) => !(lesson(q.l) || {}).extra);
     if (!exam) {
       const sizes = [20, 30, Math.min(S.exam.questions, pool.length)];
       const last = data.exams.slice(-5).reverse();
       view.innerHTML = `<h1>Simulacro</h1>
-        <p class="muted">Con reloj y sin respuestas hasta el final, al mismo ritmo del examen real (${S.exam.questions} preguntas en ${S.exam.minutes} minutos). Por ahora usa solo los bloques ${listText(available)}; el examen completo se podrá simular cuando estén los 7.</p>
+        <p class="muted">Con reloj y sin respuestas hasta el final, al mismo ritmo del examen real (${S.exam.questions} preguntas en ${S.exam.minutes} minutos).${available.length < 7 ? ` Por ahora usa solo los bloques ${listText(available)}.` : ' Mezcla preguntas de los 7 bloques, sin los temas extra.'}</p>
         <div class="row">${sizes.map((n) => `<button class="primary" data-n="${n}">${n} preguntas, ${Math.round((n * S.exam.minutes) / S.exam.questions)} min</button>`).join('')}</div>
         ${last.length ? `<h2>Últimos resultados</h2><ul>${last.map((e) => `<li>${nice(e.date)}: ${e.score}/${e.total} (${Math.round((e.score / e.total) * 100)} %)</li>`).join('')}</ul>` : ''}
         <p class="small muted">La nota mínima oficial no está publicada. Como meta propia, apunta a 80 % o más.</p>`;
@@ -499,6 +508,7 @@
         <label for="examdate">Fecha del examen (opcional)</label><input type="date" id="examdate" value="${p.exam}"></div>
         ${p.exam && p.exam <= end ? `<p class="small" style="color:var(--warn)">Tu examen (${nice(p.exam)}) llega antes de terminar el plan (${nice(end)}). Considera uno más corto.</p>` : ''}
       </div>
+      ${doneHtml()}
       ${weeks().map((w) => `<div class="panel" ${w.current ? 'style="border-color:var(--accent)"' : ''}>
         <div class="row between"><h2 style="margin:0">Semana ${w.n}</h2><span class="small muted">${nice(w.from)} a ${nice(w.to)}${w.current ? ' · esta semana' : ''}</span></div>
         ${weekHtml(w)}</div>`).join('')}`;

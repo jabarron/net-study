@@ -165,6 +165,30 @@ STUDY.content[1] = {
 <tr><td>0</td><td>best-effort</td></tr><tr><td>1</td><td>expedited-forwarding</td></tr><tr><td>2</td><td>assured-forwarding</td></tr><tr><td>3</td><td>network-control</td></tr></tbody></table>
 <p class="small">Algunas plataformas, como los switches QFX, usan otra asignación.</p>`
     }
+    ,{
+      id: '1-11', title: 'Extra: VLANs y puertos trunk', refs: ['vlans'], extra: true,
+      html: `
+<p class="small muted">Está en el curso; la configuración de VLANs no figura en los objetivos oficiales. No entra en el simulacro.</p>
+<p>Una <b>VLAN</b> divide un switch en varios dominios de broadcast. Para pasar de una VLAN a otra hace falta capa 3.</p>
+<table><thead><tr><th>Modo</th><th>Conecta</th><th>Tramas</th></tr></thead><tbody>
+<tr><td><b>access</b></td><td>Un equipo final (PC, teléfono, impresora)</td><td>Sin etiqueta, una sola VLAN</td></tr>
+<tr><td><b>trunk</b></td><td>Otro switch o un router</td><td>Etiquetadas 802.1Q, varias VLANs</td></tr>
+</tbody></table>
+<pre class="exhibit">set vlans ventas vlan-id 10
+set vlans soporte vlan-id 20
+set interfaces ge-0/0/1 unit 0 family ethernet-switching interface-mode access
+set interfaces ge-0/0/1 unit 0 family ethernet-switching vlan members ventas
+set interfaces ge-0/0/23 unit 0 family ethernet-switching interface-mode trunk
+set interfaces ge-0/0/23 unit 0 family ethernet-switching vlan members [ ventas soporte ]</pre>
+<ul>
+<li>De fábrica, los puertos están en modo access en la VLAN <code>default</code>.</li>
+<li>La <b>native VLAN</b> viaja <b>sin etiqueta</b> por un trunk (<code>set interfaces ge-0/0/23 native-vlan-id 10</code>).</li>
+<li>Para enrutar entre VLANs se usa una interfaz <code>irb</code>: <code>set vlans ventas l3-interface irb.10</code>.</li>
+</ul>
+<pre class="exhibit">show vlans
+show ethernet-switching interfaces
+show ethernet-switching table      (MAC aprendidas)</pre>`
+    }
   ],
   cards: [
     ['Valores de los bits de un octeto', '128, 64, 32, 16, 8, 4, 2, 1', 'binario'],
@@ -197,7 +221,9 @@ STUDY.content[1] = {
     ['UDP', 'Connectionless: sin confirmación ni retransmisión propia.', 'protocolos'],
     ['¿Qué resuelve CoS?', 'Priorizar y repartir recursos cuando hay congestión.', 'cos'],
     ['Queue 0 por defecto', 'best-effort', 'cos'],
-    ['Queue 3 por defecto en routers', 'network-control', 'cos']
+    ['Queue 3 por defecto en routers', 'network-control', 'cos'],
+    ['Puerto access vs trunk', 'Access: una VLAN, sin etiqueta. Trunk: varias VLANs etiquetadas 802.1Q.', 'vlans'],
+    ['Native VLAN', 'La VLAN que viaja sin etiqueta por un trunk.', 'vlans']
   ],
   questions: [
     { l: '1-1', q: 'What is the decimal value of the binary number 11100000?', o: ['224', '192', '240', '208'], a: 0, t: 'binario', e: '128 + 64 + 32 = 224.' },
@@ -227,6 +253,8 @@ STUDY.content[1] = {
     { l: '1-9', q: 'Which protocol is connection-oriented?', o: ['TCP', 'UDP', 'IP', 'ICMP'], a: 0, t: 'protocolos', e: 'TCP establece una conexión y confirma la entrega.' },
     { l: '1-9', q: 'Which sequence establishes a TCP connection?', o: ['SYN, SYN-ACK, ACK', 'ACK, SYN, FIN', 'SYN, ACK, FIN', 'HELLO, REPLY, ACK'], a: 0, t: 'protocolos', e: 'Three-way handshake.' },
     { l: '1-10', q: 'What is the main purpose of class of service?', o: ['To treat traffic types differently during congestion', 'To increase the physical bandwidth of a link', 'To encrypt management sessions', 'To assign IP addresses to hosts'], a: 0, t: 'cos', e: 'CoS prioriza; no agrega ancho de banda.' },
-    { l: '1-10', q: 'On a Junos router with default CoS settings, which forwarding class uses queue 0?', o: ['best-effort', 'network-control', 'expedited-forwarding', 'assured-forwarding'], a: 0, t: 'cos', e: '0 BE, 1 EF, 2 AF, 3 NC.' }
+    { l: '1-10', q: 'On a Junos router with default CoS settings, which forwarding class uses queue 0?', o: ['best-effort', 'network-control', 'expedited-forwarding', 'assured-forwarding'], a: 0, t: 'cos', e: '0 BE, 1 EF, 2 AF, 3 NC.' },
+    { l: '1-11', q: 'Which port mode carries tagged frames from multiple VLANs?', o: ['Trunk', 'Access', 'Loopback', 'Native'], a: 0, t: 'vlans', e: 'El trunk usa etiquetas 802.1Q.' },
+    { l: '1-11', q: 'Which command shows the MAC addresses learned by a Junos switch?', o: ['show ethernet-switching table', 'show vlans', 'show route', 'show interfaces terse'], a: 0, t: 'vlans', e: 'show vlans lista las VLANs y sus puertos, no las MAC.' }
   ]
 };

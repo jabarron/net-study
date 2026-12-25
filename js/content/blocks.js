@@ -3,6 +3,7 @@ window.STUDY = window.STUDY || {};
 STUDY.exam = { code: 'JN0-106', questions: 65, minutes: 90, language: 'English', version: 'Junos OS 21.2' };
 
 STUDY.sources = {
+  vlans: { t: 'Bridging and VLANs', u: 'https://networkingdocs.hpe.com/documentation/us/en/software/junos/multicast-l2/topics/topic-map/bridging-and-vlans.html' },
   exam: { t: 'Página oficial de la certificación (objetivos del examen)', u: 'https://networking-training.hpe.com/content/user_activity_info.aspx?id=14354&tab=jncis-enterprise' },
   overview: { t: 'Junos OS Overview (PDF)', u: 'https://networkingdocs.hpe.com/documentation/us/en/software/junos/junos-overview/junos-overview.pdf' },
   arch: { t: 'Junos OS Architecture Overview', u: 'https://networkingdocs.hpe.com/documentation/us/en/software/junos/junos-overview/topics/concept/junos-software-architecture.html' },
