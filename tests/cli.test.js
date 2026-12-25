@@ -144,3 +144,20 @@ test('invalid addresses are rejected, valid ones accepted', () => {
   for (const good of ['inet address 10.0.0.1/30', 'inet6 address 2001:db8::1/64', 'inet6 address fe80::1/64']) assert.ok(!run(s, base + good).error, good);
   assert.ok(!run(s, 'set system name-server 192.0.2.53').error);
 });
+
+test('show route and ping follow the active configuration', () => {
+  const s = createCli();
+  assert.match(run(s, 'show route').out, /192\.0\.2\.0\/24\s+\*\[Direct\/0\]/);
+  assert.match(run(s, 'ping 172.16.1.10').out, /No route to host/);
+  run(s, 'configure', 'set routing-options static route 172.16.0.0/16 next-hop 192.0.2.2');
+  assert.match(run(s, 'run ping 172.16.1.10').out, /No route to host/);
+  run(s, 'commit');
+  assert.match(run(s, 'run show route').out, /172\.16\.0\.0\/16\s+\*\[Static\/5\][^\n]*\n\s+>  to 192\.0\.2\.2 via ge-0\/0\/0\.0/);
+  assert.match(run(s, 'run ping 172.16.1.10').out, /0% packet loss/);
+});
+
+test('a static route with an unreachable next hop stays out of the table', () => {
+  const s = createCli();
+  run(s, 'configure', 'set routing-options static route 172.16.0.0/16 next-hop 10.9.9.9', 'commit');
+  assert.doesNotMatch(run(s, 'run show route').out, /172\.16/);
+});

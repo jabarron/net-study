@@ -22,6 +22,8 @@ STUDY.content[1] = {
 <h3>De decimal a binario</h3>
 <p>Ve de 128 hacia 1: si el valor cabe, escribe 1 y réstalo; si no, escribe 0. Para <b>172</b>: 128 (quedan 44), no 64, 32 (quedan 12), no 16, 8 (quedan 4), 4, no 2, no 1 → <code>10101100</code>.</p>
 <p>Valores de máscara que conviene memorizar: 128, 192, 224, 240, 248, 252, 254, 255.</p>
+<h3>Hexadecimal</h3>
+<p>Base 16: <code>0-9</code> y <code>A-F</code> (A=10 … F=15). <b>Un dígito hex son 4 bits</b>, así que dos forman un byte. Ejemplo: <code>C0</code> = 1100 0000 = 192 y <code>FF</code> = 255. Se usa en las direcciones MAC e IPv6.</p>
 <div class="tip">Practica en <a href="#ejercicios">Ejercicios</a> hasta que te salga sin pensar.</div>`
     },
     {
@@ -39,7 +41,17 @@ STUDY.content[1] = {
 <li>Si conoce la MAC de <i>destino</i>, envía solo por ese puerto.</li>
 <li>Si no la conoce, o es broadcast, <b>inunda</b> (<i>flood</i>) todos los puertos de la VLAN menos el de entrada.</li>
 </ul>
-<p>Ethernet usaba <b>CSMA/CD</b> para manejar colisiones en medios compartidos. Con enlaces <b>full-duplex</b> ya no hay colisiones.</p>`
+<p>Ethernet usaba <b>CSMA/CD</b> para manejar colisiones en medios compartidos. Con enlaces <b>full-duplex</b> ya no hay colisiones.</p>
+<h3>La trama Ethernet</h3>
+<table><thead><tr><th>MAC destino</th><th>MAC origen</th><th>Tipo</th><th>Datos</th><th>FCS</th></tr></thead><tbody>
+<tr><td>6 bytes</td><td>6 bytes</td><td>2 bytes</td><td>46 a 1500</td><td>4 bytes</td></tr></tbody></table>
+<ul>
+<li>Mide de 64 a 1518 bytes (1522 con etiqueta 802.1Q). El <b>FCS</b> detecta tramas dañadas.</li>
+<li>La <b>MTU</b> es el tamaño máximo que se puede enviar sin fragmentar. En Junos, la MTU física de Ethernet por defecto es <b>1514</b> (cabecera de 14 más 1500 de datos).</li>
+<li><b>Speed y duplex</b> normalmente se autonegocian. Si los dos extremos no coinciden, aparecen errores y lentitud.</li>
+</ul>
+<h3>¿Switch o router?</h3>
+<p>Dentro de la <b>misma red</b> (o VLAN) basta un switch, que decide por <b>MAC</b>. Para pasar a <b>otra red</b> hace falta un router, que decide por <b>IP</b>.</p>`
     },
     {
       id: '1-3', title: 'Direcciones de capa 2 y 3, y ARP', refs: ['learning'],
@@ -163,7 +175,15 @@ STUDY.content[1] = {
 <h3>Forwarding classes por defecto en routers</h3>
 <table><thead><tr><th>Queue</th><th>Forwarding class</th></tr></thead><tbody>
 <tr><td>0</td><td>best-effort</td></tr><tr><td>1</td><td>expedited-forwarding</td></tr><tr><td>2</td><td>assured-forwarding</td></tr><tr><td>3</td><td>network-control</td></tr></tbody></table>
-<p class="small">Algunas plataformas, como los switches QFX, usan otra asignación.</p>`
+<p class="small">Algunas plataformas, como los switches QFX, usan otra asignación.</p>
+<h3>Más detalle</h3>
+<ul>
+<li>Clasificador <b>behavior aggregate (BA)</b>: mira solo la marca de la cabecera (DSCP, IP precedence, 802.1p, EXP). Se usa sobre todo dentro de la red.</li>
+<li>Clasificador <b>multifield (MF)</b>: es un firewall filter que mira varios campos (direcciones, puertos). Se usa en el borde.</li>
+<li><b>Policer</b>: limita la tasa descartando o remarcando el exceso. <b>Shaper</b>: lo retiene en cola y lo envía más despacio.</li>
+<li>Cuando una cola se llena, <b>RED</b> descarta antes los paquetes con mayor loss priority.</li>
+</ul>
+<p>Orden aproximado: <b>clasificar → policing → elegir salida → encolar y programar → reescribir la marca</b>.</p>`
     }
     ,{
       id: '1-11', title: 'Extra: VLANs y puertos trunk', refs: ['vlans'], extra: true,
@@ -223,7 +243,10 @@ show ethernet-switching table      (MAC aprendidas)</pre>`
     ['Queue 0 por defecto', 'best-effort', 'cos'],
     ['Queue 3 por defecto en routers', 'network-control', 'cos'],
     ['Puerto access vs trunk', 'Access: una VLAN, sin etiqueta. Trunk: varias VLANs etiquetadas 802.1Q.', 'vlans'],
-    ['Native VLAN', 'La VLAN que viaja sin etiqueta por un trunk.', 'vlans']
+    ['Native VLAN', 'La VLAN que viaja sin etiqueta por un trunk.', 'vlans'],
+    ['Un dígito hexadecimal equivale a…', '4 bits.', 'binario'],
+    ['MTU física Ethernet por defecto en Junos', '1514 bytes.', 'ethernet'],
+    ['Clasificador BA vs MF', 'BA mira la marca de la cabecera; MF usa un filtro con varios campos.', 'cos']
   ],
   questions: [
     { l: '1-1', q: 'What is the decimal value of the binary number 11100000?', o: ['224', '192', '240', '208'], a: 0, t: 'binario', e: '128 + 64 + 32 = 224.' },
@@ -255,6 +278,10 @@ show ethernet-switching table      (MAC aprendidas)</pre>`
     { l: '1-10', q: 'What is the main purpose of class of service?', o: ['To treat traffic types differently during congestion', 'To increase the physical bandwidth of a link', 'To encrypt management sessions', 'To assign IP addresses to hosts'], a: 0, t: 'cos', e: 'CoS prioriza; no agrega ancho de banda.' },
     { l: '1-10', q: 'On a Junos router with default CoS settings, which forwarding class uses queue 0?', o: ['best-effort', 'network-control', 'expedited-forwarding', 'assured-forwarding'], a: 0, t: 'cos', e: '0 BE, 1 EF, 2 AF, 3 NC.' },
     { l: '1-11', q: 'Which port mode carries tagged frames from multiple VLANs?', o: ['Trunk', 'Access', 'Loopback', 'Native'], a: 0, t: 'vlans', e: 'El trunk usa etiquetas 802.1Q.' },
-    { l: '1-11', q: 'Which command shows the MAC addresses learned by a Junos switch?', o: ['show ethernet-switching table', 'show vlans', 'show route', 'show interfaces terse'], a: 0, t: 'vlans', e: 'show vlans lista las VLANs y sus puertos, no las MAC.' }
+    { l: '1-11', q: 'Which command shows the MAC addresses learned by a Junos switch?', o: ['show ethernet-switching table', 'show vlans', 'show route', 'show interfaces terse'], a: 0, t: 'vlans', e: 'show vlans lista las VLANs y sus puertos, no las MAC.' },
+    { l: '1-1', q: 'What is the decimal value of the hexadecimal number C0?', o: ['192', '120', '160', '224'], a: 0, t: 'binario', e: 'C = 12, así que 12×16 + 0 = 192.' },
+    { l: '1-2', q: 'Two hosts in different IP networks need to communicate. Which device is required?', o: ['A router', 'A hub', 'A Layer 2 switch', 'A repeater'], a: 0, t: 'ethernet', e: 'Entre redes distintas se reenvía por IP.' },
+    { l: '1-2', q: 'Which field of an Ethernet frame is used to detect a damaged frame?', o: ['FCS', 'Type', 'Source MAC', 'TTL'], a: 0, t: 'ethernet', e: 'El FCS es la verificación al final de la trama; TTL es de IP.' },
+    { l: '1-10', q: 'Which classifier can match on source address and port number?', o: ['Multifield classifier', 'Behavior aggregate classifier', 'Rewrite rule', 'Scheduler'], a: 0, t: 'cos', e: 'El MF es un firewall filter que mira varios campos.' }
   ]
 };

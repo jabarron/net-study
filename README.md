@@ -10,7 +10,8 @@ No está afiliada ni respaldada por HPE o Juniper Networks. Todo el contenido es
 - Tarjetas de repaso, preguntas con explicación y simulacro con reloj.
 - Plan de estudio de 2, 4 u 8 semanas que sigue el orden de módulos del curso gratuito de HPE, desde donde vayas.
 - Preguntas al final de cada lección y seguimiento de temas débiles.
-- Terminal CLI simulada con 9 ejercicios guiados.
+- Terminal CLI simulada con 10 ejercicios guiados.
+- Prueba diagnóstica por bloques.
 - Sin cuentas: el avance se guarda en el navegador. Funciona sin conexión después de la primera visita.
 
 ## Usarla

@@ -63,6 +63,14 @@ window.STUDY = window.STUDY || {};
       { text: 'Configura 2001:db8:1::1/64 en la unit 0.', hint: 'set interfaces ge-0/0/1 unit 0 family inet6 address 2001:db8:1::1/64', done: (r, s) => JSON.stringify((s.candidate.interfaces || {})['ge-0/0/1'] || {}).includes('2001:db8:1::1/64') },
       { text: 'Activa el cambio.', hint: 'commit', done: (r, s) => JSON.stringify(s.active).includes('2001:db8:1::1/64') },
       { text: 'Verifica la dirección en las interfaces.', hint: 'run show interfaces terse', done: is(/^run show interfaces terse/) }
+    ] },
+    { id: 'estaticas', title: '10. Ruta estática y show route', intro: 'R1 está en la red 192.0.2.0/24. Dale salida hacia la red 172.16.0.0/16 a través de 192.0.2.2.', steps: [
+      { text: 'Mira la tabla de rutas actual.', hint: 'show route', done: is(/^show route$/) },
+      { text: 'Entra a configuration mode.', hint: 'configure', done: inMode('conf') },
+      { text: 'Crea la ruta estática.', hint: 'set routing-options static route 172.16.0.0/16 next-hop 192.0.2.2', done: (r, s) => JSON.stringify(s.candidate['routing-options'] || {}).includes('172.16.0.0/16') },
+      { text: 'Actívala.', hint: 'commit', done: (r, s) => JSON.stringify(s.active['routing-options'] || {}).includes('172.16.0.0/16') },
+      { text: 'Comprueba que aparece como [Static/5].', hint: 'run show route', done: is(/^run show route$/) },
+      { text: 'Haz ping a un equipo de esa red.', hint: 'run ping 172.16.1.10', done: is(/^run ping 172\.16\./) }
     ] }
   ];
 })();

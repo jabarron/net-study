@@ -284,6 +284,7 @@
     configure: { h: 'Manipulate software configuration information', c: { exclusive: { h: 'Lock the candidate configuration' }, private: { h: 'Use a private candidate configuration' } }, runnable: true },
     exit: { h: 'Exit the management session', runnable: true },
     help: { h: 'Provide help information', c: { apropos: { h: 'Find help information about a topic', arg: '<string>' }, reference: { h: 'Reference material', arg: '<statement>' }, topic: { h: 'Help for high level topics', arg: '<word>' } }, runnable: true },
+    ping: { h: 'Ping remote target', arg: '<host>' },
     quit: { h: 'Exit the management session', runnable: true },
     request: { h: 'Make system-level requests', c: { system: { h: 'Request system-level actions', c: { configuration: { h: 'Configuration actions', c: { rescue: { h: 'Rescue configuration', c: { delete: { h: 'Delete the rescue configuration', runnable: true }, save: { h: 'Save the committed configuration as rescue', runnable: true } } } } } } } } },
     set: { h: 'Set CLI properties', c: { cli: { h: 'Set CLI properties', c: { 'complete-on-space': { h: 'Complete commands with the spacebar', c: { off: { h: 'Only Tab completes', runnable: true }, on: { h: 'Spacebar and Tab complete', runnable: true } } } } } } },
@@ -291,7 +292,8 @@
       cli: { h: 'Show CLI settings', runnable: true },
       configuration: { h: 'Show the active configuration', runnable: true, cfg: 'show' },
       interfaces: { h: 'Show interface information', c: { terse: { h: 'Display terse output', runnable: true } } },
-      system: { h: 'Show system information', c: { commit: { h: 'Show commit history', runnable: true } } },
+      route: { h: 'Show routing table information', runnable: true },
+      system: { h: 'Show system information', c: { commit: { h: 'Show commit history', runnable: true }, uptime: { h: 'Show time since system and processes started', runnable: true } } },
       version: { h: 'Show software version', runnable: true }
     } },
     start: { h: 'Start shell', c: { shell: { h: 'Start a UNIX shell', runnable: true } } }
@@ -400,6 +402,59 @@
       const node = nodeAt(steps);
       const out = typeof d === 'object' ? render(d, node, '').join('\n') : String(d);
       return { out, cfg: { data, steps } };
+    }
+
+    /* ----- routing: connected networks and static routes of the active configuration ----- */
+    const toNum = (a) => a.split('.').reduce((n, o) => n * 256 + Number(o), 0);
+    const inNet = (ip, prefix) => { const [a, len] = prefix.split('/'); const size = 2 ** (32 - Number(len === undefined ? 32 : len)); return Math.floor(toNum(ip) / size) === Math.floor(toNum(a) / size); };
+    const netOf = (prefix) => { const [a, len] = prefix.split('/'); const size = 2 ** (32 - Number(len)); const n = Math.floor(toNum(a) / size) * size; return [3, 2, 1, 0].map((i) => Math.floor(n / 256 ** i) % 256).join('.') + '/' + len; };
+    const LINKED = ['ge-0/0/0', 'ge-0/0/1', 'fxp0', 'lo0'];
+    function routes() {
+      const list = [];
+      const ifs = active().interfaces || {};
+      Object.keys(ifs).forEach((name) => {
+        if (ifs[name].disable || !LINKED.includes(name)) return;
+        Object.keys(ifs[name].unit || {}).forEach((u) => {
+          const addrs = ((ifs[name].unit[u].family || {}).inet || {}).address || {};
+          Object.keys(addrs).forEach((a) => {
+            const [ip, len] = a.split('/');
+            const via = `${name}.${u}`;
+            if (len === undefined || len === '32') { list.push({ dest: ip + '/32', proto: 'Direct', pref: 0, via }); return; }
+            list.push({ dest: netOf(a), proto: 'Direct', pref: 0, via });
+            list.push({ dest: ip + '/32', proto: 'Local', pref: 0, via });
+          });
+        });
+      });
+      const connected = list.filter((r) => r.proto === 'Direct');
+      const statics = (((active()['routing-options'] || {}).static || {}).route) || {};
+      Object.keys(statics).forEach((d) => {
+        const nh = statics[d]['next-hop'];
+        const out = connected.find((c) => inNet(nh, c.dest));
+        if (out) list.push({ dest: netOf(d.includes('/') ? d : d + '/32'), proto: 'Static', pref: 5, via: out.via, nh });
+      });
+      return list.sort((x, y) => toNum(x.dest.split('/')[0]) - toNum(y.dest.split('/')[0]) || x.dest.split('/')[1] - y.dest.split('/')[1] || x.pref - y.pref);
+    }
+    function showRoute() {
+      const list = routes();
+      const dests = new Set(list.map((r) => r.dest));
+      const out = [`inet.0: ${dests.size} destinations, ${list.length} routes (${dests.size} active, 0 holddown, 0 hidden)`, '+ = Active Route, - = Last Active, * = Both', ''];
+      let last = '';
+      list.forEach((r) => {
+        out.push((r.dest === last ? '' : r.dest).padEnd(19) + (r.dest === last ? ' ' : '*') + `[${r.proto}/${r.pref}]`);
+        if (r.proto === 'Local') out.push(`                       Local via ${r.via}`);
+        else out.push(`                    >  ${r.nh ? 'to ' + r.nh + ' ' : ''}via ${r.via}`);
+        last = r.dest;
+      });
+      return out.join('\n');
+    }
+    /* In this lab every address inside a connected network answers; remote ones need a route. */
+    function ping(target) {
+      if (!v4(target)) return { out: `ping: cannot resolve ${target}: este simulador solo acepta direcciones IPv4`, error: true };
+      const hit = routes().filter((r) => inNet(target, r.dest)).sort((x, y) => y.dest.split('/')[1] - x.dest.split('/')[1] || x.pref - y.pref)[0];
+      const head = `PING ${target} (${target}): 56 data bytes`;
+      if (!hit) return { out: `${head}\nping: sendto: No route to host\nping: sendto: No route to host\n^C\n--- ${target} ping statistics ---\n2 packets transmitted, 0 packets received, 100% packet loss` };
+      const replies = [0, 1, 2].map((i) => `64 bytes from ${target}: icmp_seq=${i} ttl=64 time=${(0.4 + i / 10).toFixed(3)} ms`);
+      return { out: `${head}\n${replies.join('\n')}\n^C\n--- ${target} ping statistics ---\n3 packets transmitted, 3 packets received, 0% packet loss` };
     }
 
     /* ----- resolve a command line against the tree ----- */
@@ -549,6 +604,7 @@
       }
 
       if (mode === 'oper') {
+        if (words[0] === 'ping') return done(ping(r.args[0]));
         switch (cmd) {
           case 'configure': case 'configure exclusive': case 'configure private': {
             st.mode = 'conf'; st.path = []; st.stack = [];
@@ -564,6 +620,8 @@
           case 'show version': return done({ out: `Hostname: ${host()}\nModel: lab-router (simulado)\nJunos: 21.2R1` });
           case 'show cli': return done({ out: `CLI complete-on-space set to ${st.completeOnSpace ? 'on' : 'off'}\nCLI screen-length set to 24\nCLI screen-width set to 80` });
           case 'show interfaces terse': return done({ out: interfaces() });
+          case 'show route': return done({ out: showRoute() });
+          case 'show system uptime': return done({ out: `Current time: ${stamp()}\nLast configured: ${st.history[0].time} by student` });
           case 'show system commit': return done({ out: st.history.map((h, i) => `${String(i).padEnd(4)}${h.time} by student via cli${h.comment ? '\n    ' + h.comment : ''}`).join('\n') });
           case 'set cli complete-on-space on': st.completeOnSpace = true; return done({ out: 'Enabling complete-on-space' });
           case 'set cli complete-on-space off': st.completeOnSpace = false; return done({ out: 'Disabling complete-on-space' });

@@ -84,7 +84,7 @@ STUDY.content[3] = {
 <p><code>top</code> y <code>up</code> se pueden anteponer a otro comando: <code>top show system</code>.</p>`
     },
     {
-      id: '3-6', title: 'Candidate, active y commit', refs: ['commit', 'configmode', 'explore'],
+      id: '3-6', title: 'Candidate, active y commit', refs: ['commit', 'configmode', 'explore', 'modifycfg'],
       html: `
 <p>Al configurar editas la <b>candidate configuration</b>, una copia de trabajo. El equipo sigue funcionando con la <b>active configuration</b> hasta que haces <code>commit</code>.</p>
 <p>Al hacer commit, Junos revisa la configuración; si está bien, la activa, y la anterior queda guardada como <b>rollback 1</b>.</p>
@@ -95,6 +95,16 @@ STUDY.content[3] = {
 <tr><td><code>commit comment "texto"</code></td><td>Deja una nota en el historial.</td></tr>
 <tr><td><code>commit at "hh:mm"</code></td><td>Programa el commit.</td></tr>
 <tr><td><code>commit synchronize</code></td><td>Copia y activa la configuración en el otro Routing Engine.</td></tr>
+</tbody></table>
+<h3>Más comandos para editar</h3>
+<table><thead><tr><th>Comando</th><th>Para qué</th></tr></thead><tbody>
+<tr><td><code>deactivate</code> / <code>activate</code></td><td>Dejar una sección en la configuración pero ignorada (<code>inactive:</code>), y volver a usarla</td></tr>
+<tr><td><code>rename</code></td><td><code>rename interfaces ge-0/0/1 unit 0 family inet address 192.0.2.1/24 to address 192.0.2.2/24</code></td></tr>
+<tr><td><code>copy</code></td><td>Duplicar una sección, por ejemplo una interfaz</td></tr>
+<tr><td><code>insert</code></td><td>Mover un elemento donde el orden importa (terms de políticas y filtros)</td></tr>
+<tr><td><code>replace pattern X with Y</code></td><td>Sustituir texto en toda la configuración</td></tr>
+<tr><td><code>annotate</code></td><td>Agregar un comentario a un statement</td></tr>
+<tr><td><code>save archivo</code></td><td>Guardar la candidate (desde el nivel donde estés) en un archivo, para usar <code>load</code> después</td></tr>
 </tbody></table>
 <div class="tip"><b>Caso típico de examen:</b> vas a cambiar algo que podría dejarte sin acceso remoto → <code>commit confirmed</code>.</div>`
     },
@@ -148,7 +158,9 @@ STUDY.content[3] = {
 <tr><td><b>Maintain</b></td><td>Actualizar Junos, licencias, archivos, reiniciar.</td></tr>
 <tr><td><b>Troubleshoot</b></td><td>Ping, traceroute, packet capture y una terminal CLI.</td></tr>
 </tbody></table>
-<p>También tiene un editor <b>Point &amp; Click CLI</b> para recorrer la jerarquía sin escribir comandos. Los menús cambian según el modelo y la versión.</p>`
+<p>También tiene un editor <b>Point &amp; Click CLI</b> para recorrer la jerarquía sin escribir comandos. Los menús cambian según el modelo y la versión.</p>
+<p>Para usarlo hay que habilitar el servicio web en el equipo:</p>
+<pre class="exhibit">set system services web-management https system-generated-certificate</pre>`
     }
   ],
   cards: [
@@ -182,7 +194,8 @@ STUDY.content[3] = {
     ['load merge', 'Combina lo cargado con la configuración existente.', 'load'],
     ['configure exclusive', 'Bloquea la candidate; al salir descarta lo que no tenga commit.', 'configure'],
     ['configure private', 'Candidate propia; el commit activa solo tus cambios.', 'configure'],
-    ['J-Web', 'Interfaz web de administración de Junos.', 'jweb']
+    ['J-Web', 'Interfaz web de administración de Junos.', 'jweb'],
+    ['deactivate', 'La sección queda en la configuración pero el equipo la ignora.', 'commit']
   ],
   questions: [
     { l: '3-1', q: 'Which prompt indicates that you are in operational mode?', o: ['user@router>', 'user@router#', 'root@router%', '[edit]'], a: 0, t: 'modos', e: '> es operational, # es configuration, % es la shell.' },
@@ -209,6 +222,7 @@ STUDY.content[3] = {
     { l: '3-7', q: 'You paste lines that begin with "set" into the configuration. Which command reads them?', o: ['load set terminal', 'load merge terminal', 'load override terminal', 'load patch terminal'], a: 0, t: 'load', e: 'load set interpreta comandos; merge espera formato con llaves.' },
     { l: '3-8', q: 'Which mode locks the candidate configuration so that only you can commit?', o: ['configure exclusive', 'configure private', 'configure', 'configure batch'], a: 0, t: 'configure', e: 'exclusive bloquea la candidate.' },
     { l: '3-8', q: 'Which mode gives each user a separate candidate configuration?', o: ['configure private', 'configure exclusive', 'configure', 'edit exclusive'], a: 0, t: 'configure', e: 'private: cada quien confirma solo sus cambios.' },
-    { l: '3-9', q: 'Which interface provides web-based management of a Junos device?', o: ['J-Web', 'The shell', 'NTP', 'SNMP'], a: 0, t: 'jweb', e: 'J-Web es la interfaz gráfica en el navegador.' }
+    { l: '3-9', q: 'Which interface provides web-based management of a Junos device?', o: ['J-Web', 'The shell', 'NTP', 'SNMP'], a: 0, t: 'jweb', e: 'J-Web es la interfaz gráfica en el navegador.' },
+    { l: '3-6', q: 'You want to keep an interface configuration but have Junos ignore it for now. Which command do you use?', o: ['deactivate', 'delete', 'disable-commit', 'annotate'], a: 0, t: 'commit', e: 'deactivate marca la sección como inactive; activate la recupera.' }
   ]
 };

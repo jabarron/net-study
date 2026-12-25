@@ -34,6 +34,15 @@ STUDY.content[2] = {
 <li>Copia la forwarding table al <b>PFE</b>, que la usa para reenviar. La actualización se puede hacer sin interrumpir el reenvío.</li>
 </ol>
 <p>Como el PFE tiene su propia copia, puede seguir reenviando tráfico de tránsito aunque el RE esté ocupado. Los dos están unidos por un <b>enlace interno</b>.</p>
+<h3>Qué hace el PFE con un paquete de tránsito (simplificado)</h3>
+<ol>
+<li>Recibe el paquete por la interfaz de entrada.</li>
+<li>Aplica el firewall filter y el policer de <b>entrada</b>.</li>
+<li>Busca el destino en la <b>forwarding table</b> (longest match).</li>
+<li>Reduce el TTL y prepara la nueva cabecera de capa 2.</li>
+<li>Aplica el filtro de <b>salida</b> y las colas de CoS.</li>
+<li>Envía por la interfaz de salida. El RE no interviene.</li>
+</ol>
 <div class="tip"><b>Para el examen:</b> el RE <i>no</i> reenvía el tráfico de tránsito. Si la pregunta habla de ASICs, es el PFE; si habla de protocolos de routing o administración, es el RE.</div>`
     },
     {
@@ -90,6 +99,7 @@ STUDY.content[2] = {
     { l: '2-3', q: 'A packet with a TTL that expires at the device causes an ICMP message. How is this traffic classified?', o: ['Exception traffic', 'Transit traffic', 'Management-plane bypass', 'Forwarding-table traffic'], a: 0, t: 'trafico', e: 'Requiere procesamiento especial: es exception traffic.' },
     { l: '2-3', q: 'Which statement about the management Ethernet interface is correct?', o: ['It does not carry transit traffic', 'It is the fastest transit interface', 'It is managed by the PFE ASICs only', 'It cannot be used for SSH'], a: 0, t: 'trafico', e: 'La interfaz de administración es solo para gestionar el equipo.' },
     { l: '2-2', q: 'The RE is busy, but transit packets keep flowing. Why is this possible?', o: ['The PFE has its own copy of the forwarding table', 'The CLI forwards the packets', 'Transit packets use the rescue configuration', 'The routing table is stored in the interfaces'], a: 0, t: 're-pfe', e: 'La separación de planos permite reenviar sin depender del RE para cada paquete.' },
-    { l: '2-2', q: 'Which two planes run on the Routing Engine? (choose the best answer)', o: ['Control and management', 'Forwarding and data', 'Data and management', 'Forwarding and control'], a: 0, t: 're-pfe', e: 'Control y management en el RE; forwarding en el PFE.' }
+    { l: '2-2', q: 'Which two planes run on the Routing Engine? (choose the best answer)', o: ['Control and management', 'Forwarding and data', 'Data and management', 'Forwarding and control'], a: 0, t: 're-pfe', e: 'Control y management en el RE; forwarding en el PFE.' },
+    { l: '2-2', q: 'What does the PFE consult to decide where to send a transit packet?', o: ['Its copy of the forwarding table', 'The routing protocol database', 'The candidate configuration', 'The routing table on the RE, for every packet'], a: 0, t: 're-pfe', e: 'El PFE no consulta al RE por cada paquete.' }
   ]
 };

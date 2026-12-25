@@ -14,7 +14,7 @@ window.STUDY = window.STUDY || {};
     m(8, 142, 'Configuración básica', ['3-6', '4-3'], { ex: ['cambio'] }),
     m(9, 102, 'Configuración para usuarios avanzados', ['3-7', '3-8'], { ex: ['confirmed', 'rollback', 'rescue'] }),
     m(10, 93, 'Routing tables, preference y longest match', ['6-1', '6-2', '1-8'], { drill: 'longest' }),
-    m(11, 82, 'Rutas estáticas', ['6-3']),
+    m(11, 82, 'Rutas estáticas', ['6-3'], { ex: ['estaticas'] }),
     m(12, 34, 'Protocolos dinámicos: teoría', ['6-5']),
     m(13, 72, 'Configurar OSPF', ['6-6', '6-5']),
     m(14, 34, 'Switching: VLANs y tablas MAC', ['1-11', '1-2']),

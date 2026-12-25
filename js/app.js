@@ -133,6 +133,7 @@
       </div>
       <div class="row">
         <a class="btn primary" href="#guia">Estudiar la guía</a>
+        ${data.diag ? '' : '<a class="btn" href="#diagnostico">Hacer la prueba diagnóstica</a>'}
         <a class="btn" href="#tarjetas">Repasar tarjetas</a>
         <a class="btn" href="#terminal">Practicar en la terminal</a>
       </div>
@@ -274,6 +275,40 @@
     }
     draw();
   };
+
+  /* diagnostic: three questions per block, then a route to what needs work */
+  let diag = null;
+  views.diagnostico = () => {
+    if (!diag) {
+      const last = data.diag;
+      view.innerHTML = `<h1>Prueba diagnóstica</h1>
+        <p class="muted">Tres preguntas por bloque, sin reloj. Sirve para saber por dónde empezar; no hace falta haber estudiado.</p>
+        <div class="row"><button class="primary" id="go">${last ? 'Repetir la prueba' : 'Empezar'}</button></div>
+        ${last ? `<h2>Tu última prueba (${nice(last.date)})</h2>${diagTable(last.blocks)}` : ''}`;
+      on('#go', () => {
+        diag = { i: 0, ans: [], qs: available.flatMap((b) => shuffle(questions([b]).filter((q) => !(lesson(q.l) || {}).extra)).slice(0, 3)) };
+        views.diagnostico();
+      });
+      return;
+    }
+    const q = diag.qs[diag.i], n = diag.qs.length;
+    view.innerHTML = `<h1>Prueba diagnóstica</h1><p class="muted small">Pregunta ${diag.i + 1} de ${n}.</p>${bar(diag.i, n)}
+      <div class="panel">${q.x ? `<pre class="exhibit">${esc(q.x)}</pre>` : ''}<p lang="en"><b>${esc(q.q)}</b></p>
+      <div class="options" lang="en">${order().map((k) => `<button data-k="${k}">${esc(q.o[k])}</button>`).join('')}</div></div>
+      <div class="row"><button id="skip">No lo sé</button></div>`;
+    const answer = (ok) => {
+      diag.ans.push(ok);
+      if (++diag.i < n) return views.diagnostico();
+      const blocks = {};
+      diag.qs.forEach((x, k) => { const r = blocks[x.b] || (blocks[x.b] = { ok: 0, n: 0 }); r.n++; if (diag.ans[k]) r.ok++; });
+      data.diag = { date: today(), blocks };
+      diag = null; save(); views.diagnostico();
+    };
+    on('[data-k]', (el) => answer(Number(el.dataset.k) === q.a));
+    on('#skip', () => answer(false));
+  };
+  const diagTable = (blocks) => `<ul class="plain">${Object.entries(blocks).map(([b, r]) => `<li class="panel row between"><span><b>Bloque ${b}</b> · ${esc(block(Number(b)).es)}</span>
+    <span class="tag ${r.ok === r.n ? 'ok' : ''}">${r.ok} de ${r.n}</span>${r.ok < r.n ? `<a class="small" href="#guia-${b}">${r.ok <= 1 ? 'Estudiar primero' : 'Repasar'}</a>` : ''}</li>`).join('')}</ul>`;
 
   let exam = null, tickTimer = null;
   views.simulacro = () => {
@@ -500,6 +535,7 @@
     const p = data.plan;
     const end = addDays(p.start, p.weeks * 7 - 1);
     view.innerHTML = `<h1>Plan de estudio</h1>
+      <p class="small"><a href="#diagnostico">Prueba diagnóstica: descubre qué bloques necesitas más</a></p>
       <p class="muted">Sigue el orden del curso gratuito JNCIA-Junos de HPE: ves el módulo allí y el mismo día practicas aquí. Si no tomas el curso, úsalo como orden de lectura.</p>
       <div class="panel">
         <div class="row">${doneSelect()}</div>
